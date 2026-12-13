@@ -6,7 +6,7 @@ import { semestreDe } from './domain/semestres';
 
 // --------------------------------------------------------------------------- routage
 
-export const VUES = ['tableau', 'ues', 'planification', 'statistiques', 'reglages'] as const;
+export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'reglages'] as const;
 export type Vue = (typeof VUES)[number];
 
 const lireHash = (): { vue: Vue; fiche: string | null } => {

@@ -7,6 +7,7 @@ import FicheUE from './components/FicheUE';
 import Icone, { type NomIcone } from './components/Icone';
 import TableauDeBord from './vues/TableauDeBord';
 import MesUE from './vues/MesUE';
+import Arbre from './vues/Arbre';
 import Planification from './vues/Planification';
 import Statistiques from './vues/Statistiques';
 import Reglages from './vues/Reglages';
@@ -16,6 +17,7 @@ import './styles.css';
 const NAVIGATION: [Vue, NomIcone, string, string][] = [
   ['tableau', 'tableau', 'Tableau de bord', 'Accueil'],
   ['ues', 'liste', 'Mes UE', 'UE'],
+  ['arbre', 'arbre', 'Arbre', 'Arbre'],
   ['planification', 'calendrier', 'Planification', 'Planning'],
   ['statistiques', 'stats', 'Statistiques', 'Stats'],
   ['reglages', 'reglages', 'Réglages', 'Réglages'],
@@ -24,6 +26,7 @@ const NAVIGATION: [Vue, NomIcone, string, string][] = [
 const VUES: Record<Vue, React.FC> = {
   tableau: TableauDeBord,
   ues: MesUE,
+  arbre: Arbre,
   planification: Planification,
   statistiques: Statistiques,
   reglages: Reglages,
