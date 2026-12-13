@@ -110,7 +110,7 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
   const xp = useMemo(() => calculerXP(etat.progression, catalogue.ues, evaluations), [etat.progression, catalogue.ues, evaluations]);
   const niveau = useMemo(() => niveauPourXP(xp.total), [xp.total]);
   const serie = useMemo(() => serieSemaines(etat.evenements), [etat.evenements]);
-  const jeu = etat.profil.gamification !== 'discrete';
+  const jeu = etat.profil.gamification === 'complete';
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const compteur = useRef(0);
 

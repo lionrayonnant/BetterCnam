@@ -89,7 +89,7 @@ export interface Profil {
   planification?: PreferencesPlanification;
   /** Date (generatedAt) du dernier changement de catalogue dont l'utilisateur a pris connaissance. */
   catalogueVuLe?: string;
-  /** « discrete » masque XP, niveaux et badges. */
+  /** « complete » affiche XP, niveaux et badges ; absent ou « discrete » : masqués (par défaut). */
   gamification?: 'complete' | 'discrete';
   [cle: string]: unknown;
 }

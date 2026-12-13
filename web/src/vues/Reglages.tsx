@@ -164,12 +164,12 @@ const Donnees: React.FC = () => {
 
 const THEMES: [NonNullable<Profil['theme']>, string][] = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
 
-const JEU: [NonNullable<Profil['gamification']>, string][] = [['complete', 'Complète'], ['discrete', 'Discrète']];
+const JEU: [NonNullable<Profil['gamification']>, string][] = [['discrete', 'Discrète'], ['complete', 'Complète']];
 
 const Reglages: React.FC = () => {
   const { etat, donnees, catalogue } = useApp();
   const theme = etat.profil.theme ?? 'auto';
-  const jeu = etat.profil.gamification ?? 'complete';
+  const jeu = etat.profil.gamification ?? 'discrete';
   return (
     <>
       <div className="entete-vue">

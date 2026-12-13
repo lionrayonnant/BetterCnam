@@ -12,7 +12,7 @@ Suivez votre parcours au Cnam : UE, diplôme visé, planification des semestres,
 - **Alertes catalogue** : après chaque mise à jour du catalogue, le tableau de bord signale les changements qui touchent vos UE suivies et vos diplômes visés.
 - **Arbre de compétences** : le programme du diplôme bloc par bloc (choix « X ECTS parmi », parcours alternatifs, liens de prérequis), plus une vue des thématiques acquises de la découverte à l'expertise.
 - **Statistiques** : moyenne pondérée par les ECTS, médiane, répartition des notes, ECTS validés par semestre.
-- **Gamification** (désactivable en mode discret) : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
+- **Gamification** (optionnelle, à activer dans les réglages) : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
 - **Données** : export et import JSON (y compris les exports de l'ancienne version), migration automatique proposée depuis le localStorage de la v1.
 - Thème clair, sombre ou automatique ; interface adaptée au mobile.
 
