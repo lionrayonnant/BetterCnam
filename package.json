@@ -12,7 +12,7 @@
     "dev:server": "npm run dev -w server",
     "build": "npm run build -w web",
     "start": "npm start -w server",
-    "test": "npm test -w web && npm test -w server",
+    "test": "npm test -w web && npm test -w server && node --test scripts/*.test.mjs",
     "update-data": "node scripts/update-data.mjs"
   }
 }

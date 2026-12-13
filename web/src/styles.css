@@ -532,3 +532,8 @@ button.puce { border: none; cursor: pointer; font-family: var(--mono); }
 .comparateur__pct small { font-size: 0.85rem; }
 .comparateur__pied { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .lien { background: none; border: 0; padding: 0; color: var(--encre); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* ------------------------------------------------------------------ alertes catalogue */
+.carte--alerte { border-left: 3px solid var(--ambre); }
+.alertes-catalogue { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.4rem; }
+.alertes-catalogue li { line-height: 1.45; }

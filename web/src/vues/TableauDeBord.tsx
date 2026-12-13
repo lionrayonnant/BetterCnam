@@ -5,6 +5,7 @@ import { BarreProgression, formaterDate, LigneUE } from '../components/communs';
 import { estStatutValide, type Evenement } from '../types';
 import { BADGES } from '../domain/gamification';
 import { semestreDe } from '../domain/semestres';
+import AlertesCatalogue from '../components/AlertesCatalogue';
 
 const LIBELLE_STATUT: Record<string, string> = {
   not_selected: 'retirée du suivi',
@@ -47,6 +48,7 @@ const TableauDeBord: React.FC = () => {
       </div>
 
       <div className="grille" style={{ marginBottom: '1rem' }}>
+        <AlertesCatalogue />
         {evaluations.length === 0 && (
           <div className="carte carte--accent">
             <div className="carte__titre">Pour commencer</div>

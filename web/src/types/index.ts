@@ -87,6 +87,10 @@ export interface Profil {
   parcours?: Record<string, Record<string, number>>;
   theme?: 'auto' | 'clair' | 'sombre';
   planification?: PreferencesPlanification;
+  /** Date (generatedAt) du dernier changement de catalogue dont l'utilisateur a pris connaissance. */
+  catalogueVuLe?: string;
+  /** « discrete » masque XP, niveaux et badges. */
+  gamification?: 'complete' | 'discrete';
   [cle: string]: unknown;
 }
 

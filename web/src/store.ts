@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChampsUE, ErreurApi } from './api';
+import type { ChangementCatalogue } from './domain/changements';
 import type { DetailsUE, Diplome, EntreeProgression, Etat, Evenement, Offre, Profil, UE } from './types';
 
 // --------------------------------------------------------------------------- catalogue
@@ -62,6 +63,16 @@ let offresCache: Promise<Record<string, Offre[]>> | null = null;
 export const chargerOffres = (): Promise<Record<string, Offre[]>> => {
   offresCache ??= lireJson<{ offres: Record<string, Offre[]> }>('data/offres.json').then(d => d?.offres ?? {});
   return offresCache;
+};
+
+let changementsCache: Promise<ChangementCatalogue[]> | null = null;
+
+/** Historique des changements du catalogue (absent avant la première mise à jour). */
+export const chargerChangements = (): Promise<ChangementCatalogue[]> => {
+  changementsCache ??= lireJson<{ historique?: ChangementCatalogue[] }>('data/changements.json')
+    .then(d => d?.historique ?? [])
+    .catch(() => []);
+  return changementsCache;
 };
 
 // --------------------------------------------------------------------------- données utilisateur
