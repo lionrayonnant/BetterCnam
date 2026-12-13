@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0 — 2026-12
+
+L'outil se recentre sur le parcours : où en suis-je, quel diplôme viser, qu'est-ce qui a changé.
+
+### Ajouté
+- **Comparer les diplômes** : chaque diplôme du catalogue est évalué avec vos UE validées (pourcentage, ECTS restants, UE qui comptent) pour repérer les passerelles ; « Viser ce diplôme » l'ajoute à vos objectifs.
+- **Statuts « Ajournée » et « Dispensée »** (fiche UE) : une UE dispensée (VAE, VES, équivalence) compte comme validée, sans note ; une UE ajournée ne valide pas, garde sa note et sort de la planification jusqu'à ce que vous la repassiez en « À faire ». La fiche rappelle les ajournements passés.
+- **Alertes de changements du catalogue** : `npm run update-data` tient un historique des différences (`data/changements.json`) ; le tableau de bord signale les UE suivies retirées, aux ECTS, prérequis ou ouvertures modifiés, et les programmes de diplômes visés modifiés.
+- **Mode discret** de la gamification (réglages) : ni niveau, ni badge, ni notification.
+
+### Modifié
+- Base de données en version 2 (migration automatique au démarrage).
+
 ## 2.1.0 — 2026-12
 
 Nouvelle identité visuelle et passe d'ergonomie.
