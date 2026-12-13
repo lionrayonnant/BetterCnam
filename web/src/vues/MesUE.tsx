@@ -4,14 +4,14 @@ import { LigneUE } from '../components/communs';
 import Icone from '../components/Icone';
 import type { Statut } from '../types';
 
-type FiltreStatut = 'suivies' | Statut | 'catalogue';
+type Portee = 'suivi' | 'catalogue';
+type FiltreStatut = 'tous' | Exclude<Statut, 'not_selected'>;
 
 const FILTRES: [FiltreStatut, string][] = [
-  ['suivies', 'Mes UE'],
-  ['to_do', 'À faire'],
+  ['tous', 'Toutes'],
   ['in_progress', 'En cours'],
+  ['to_do', 'À faire'],
   ['completed', 'Validées'],
-  ['catalogue', 'Tout le catalogue'],
 ];
 
 const ORDRE: Record<Statut, number> = { in_progress: 0, to_do: 1, completed: 2, not_selected: 3 };
@@ -23,7 +23,8 @@ const normaliser = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, 
 const MesUE: React.FC = () => {
   const { catalogue, etat, evaluations } = useApp();
   const [recherche, setRecherche] = useState('');
-  const [filtre, setFiltre] = useState<FiltreStatut>('suivies');
+  const [portee, setPortee] = useState<Portee>('suivi');
+  const [filtre, setFiltre] = useState<FiltreStatut>('tous');
   const [departement, setDepartement] = useState('');
   const [dansDiplomes, setDansDiplomes] = useState(false);
   const [limite, setLimite] = useState(PAGE);
@@ -35,17 +36,14 @@ const MesUE: React.FC = () => {
   );
   const uesDiplomes = useMemo(() => new Set(evaluations.flatMap(ev => ev.ues)), [evaluations]);
 
-  const codes = useMemo(() => {
-    const statut = (c: string): Statut => etat.progression[c]?.statut ?? 'not_selected';
-    // Une recherche porte sur tout le catalogue, sauf filtre de statut explicite.
-    const tousLesCodes = new Set([...Object.keys(catalogue.ues), ...Object.keys(etat.progression)]);
+  const statut = useMemo(() => (c: string): Statut => etat.progression[c]?.statut ?? 'not_selected', [etat.progression]);
+
+  // Codes du périmètre choisi, filtrés par département, diplôme et recherche (sans le filtre de statut).
+  const candidats = useMemo(() => {
+    const tousLesCodes = portee === 'catalogue'
+      ? new Set([...Object.keys(catalogue.ues), ...Object.keys(etat.progression)])
+      : Object.keys(etat.progression).filter(c => statut(c) !== 'not_selected');
     return [...tousLesCodes]
-      .filter(c => {
-        const s = statut(c);
-        if (filtre === 'suivies') return requete ? true : s !== 'not_selected';
-        if (filtre === 'catalogue') return true;
-        return s === filtre;
-      })
       .filter(c => !departement || catalogue.ues[c]?.departement === departement)
       .filter(c => !dansDiplomes || uesDiplomes.has(c))
       .filter(c => {
@@ -53,9 +51,30 @@ const MesUE: React.FC = () => {
         const u = catalogue.ues[c];
         const texte = normaliser(`${c} ${u?.nom ?? etat.progression[c]?.nom ?? ''} ${(u?.thematiques ?? []).join(' ')}`);
         return requete.split(/\s+/).every(mot => texte.includes(mot));
-      })
-      .sort((a, b) => ORDRE[statut(a)] - ORDRE[statut(b)] || a.localeCompare(b));
-  }, [catalogue.ues, etat.progression, filtre, departement, dansDiplomes, uesDiplomes, requete]);
+      });
+  }, [catalogue.ues, etat.progression, statut, portee, departement, dansDiplomes, uesDiplomes, requete]);
+
+  const comptes = useMemo(() => {
+    const r: Record<FiltreStatut, number> = { tous: candidats.length, to_do: 0, in_progress: 0, completed: 0 };
+    for (const c of candidats) {
+      const s = statut(c);
+      if (s !== 'not_selected') r[s]++;
+    }
+    return r;
+  }, [candidats, statut]);
+
+  const codes = useMemo(
+    () => candidats
+      .filter(c => filtre === 'tous' || statut(c) === filtre)
+      .sort((a, b) => ORDRE[statut(a)] - ORDRE[statut(b)] || a.localeCompare(b)),
+    [candidats, filtre, statut],
+  );
+
+  const changerPortee = (p: Portee) => {
+    setPortee(p);
+    setFiltre('tous');
+    setLimite(PAGE);
+  };
 
   const suivies = Object.values(etat.progression).filter(e => e.statut !== 'not_selected').length;
 
@@ -64,23 +83,24 @@ const MesUE: React.FC = () => {
       <div className="entete-vue">
         <div>
           <h1>Unités d'enseignement</h1>
-          <p>{suivies} UE suivies · {Object.keys(catalogue.ues).length} UE au catalogue</p>
+          <p>{suivies} UE suivies · {Object.keys(catalogue.ues).length} au catalogue</p>
+        </div>
+        <div className="segmente" role="group" aria-label="Périmètre">
+          <button type="button" aria-pressed={portee === 'suivi'} onClick={() => changerPortee('suivi')}>Mon suivi</button>
+          <button type="button" aria-pressed={portee === 'catalogue'} onClick={() => changerPortee('catalogue')}>Tout le catalogue</button>
         </div>
       </div>
 
       <div className="carte">
         <div className="filtres">
-          <label className="recherche" style={{ position: 'relative' }}>
+          <label className="champ-recherche">
             <span className="visually-hidden">Rechercher</span>
-            <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--texte-3)' }}>
-              <Icone nom="recherche" taille={16} />
-            </span>
+            <Icone nom="recherche" taille={16} />
             <input
               className="champ"
-              style={{ paddingLeft: '2.2rem', width: '100%' }}
               type="search"
               value={recherche}
-              placeholder="Code, intitulé ou thématique (ex. NFA031, java, réseau)"
+              placeholder={portee === 'suivi' ? 'Rechercher dans mes UE' : 'Code, intitulé ou thématique (ex. NFA031, java, réseau)'}
               onChange={e => {
                 setRecherche(e.target.value);
                 setLimite(PAGE);
@@ -98,12 +118,12 @@ const MesUE: React.FC = () => {
           <div className="puces-filtre" role="group" aria-label="Filtrer par statut">
             {FILTRES.map(([id, libelle]) => (
               <button key={id} type="button" aria-pressed={filtre === id} onClick={() => { setFiltre(id); setLimite(PAGE); }}>
-                {libelle}
+                {libelle} <span className="compte">{comptes[id]}</span>
               </button>
             ))}
           </div>
           {evaluations.length > 0 && (
-            <label className="discret" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+            <label className="case">
               <input type="checkbox" checked={dansDiplomes} onChange={e => setDansDiplomes(e.target.checked)} />
               Seulement mes diplômes
             </label>
@@ -113,13 +133,22 @@ const MesUE: React.FC = () => {
         {codes.length === 0 ? (
           <div className="vide">
             <span className="icone">🔍</span>
-            {filtre === 'suivies' && !requete
-              ? 'Vous ne suivez encore aucune UE. Recherchez-en une ci-dessus.'
+            {portee === 'suivi' && suivies === 0
+              ? 'Vous ne suivez encore aucune UE.'
               : 'Aucune UE ne correspond à vos critères.'}
+            {portee === 'suivi' && (
+              <div>
+                <button className="bouton bouton--principal" onClick={() => changerPortee('catalogue')}>
+                  <Icone nom="recherche" taille={16} /> {recherche.trim() ? `Chercher « ${recherche.trim()} » dans le catalogue` : 'Parcourir le catalogue'}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <>
-            <p className="discret" style={{ marginBottom: '0.25rem' }}>{codes.length} résultat{codes.length > 1 ? 's' : ''}</p>
+            <div className="resultats">
+              <p className="discret">{codes.length} résultat{codes.length > 1 ? 's' : ''}</p>
+            </div>
             <div className="liste-ue">
               {codes.slice(0, limite).map(c => <LigneUE key={c} code={c} />)}
             </div>

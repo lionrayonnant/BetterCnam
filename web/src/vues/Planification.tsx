@@ -111,9 +111,9 @@ const Planification: React.FC = () => {
         className="carte-ue"
         data-statut={entree?.statut}
         data-alerte={messages.length > 0}
+        data-propose={propose || undefined}
         draggable={!enCours}
         onDragStart={e => e.dataTransfer.setData('text/plain', code)}
-        style={propose ? { borderStyle: 'dashed' } : undefined}
       >
         <div className="ligne-ue__meta">
           <span className="code-ue">{code}</span>
@@ -122,14 +122,16 @@ const Planification: React.FC = () => {
           {propose && <span className="puce puce--planifiee">proposée</span>}
         </div>
         <button type="button" className="carte-ue__nom" onClick={() => ouvrirFiche(code)} title={u.nom}>{u.nom}</button>
-        {offres && <span className="discret" style={{ fontSize: '0.76rem' }}>Ouverture : {resumeOuverture(offres[code], prefs) ?? 'non renseignée'}</span>}
-        {messages.map(m => <span key={m} style={{ fontSize: '0.76rem', color: 'var(--ambre)' }}>⚠ {m}</span>)}
-        {!enCours && !proposition && (
-          <select value={affectations[code] ?? A_PLANIFIER} onChange={e => deplacer(code, e.target.value)} aria-label={`Semestre de ${code}`}>
-            <option value={A_PLANIFIER}>À planifier</option>
-            {sequenceSemestres(courant, 12).map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        )}
+        {messages.map(m => <span key={m} className="carte-ue__alerte">⚠ {m}</span>)}
+        <div className="carte-ue__pied">
+          <span>{offres ? `Ouverture : ${resumeOuverture(offres[code], prefs) ?? 'non renseignée'}` : ''}</span>
+          {!enCours && !proposition && (
+            <select value={affectations[code] ?? A_PLANIFIER} onChange={e => deplacer(code, e.target.value)} aria-label={`Déplacer ${code} vers un semestre`} title="Déplacer vers…">
+              <option value={A_PLANIFIER}>À planifier</option>
+              {sequenceSemestres(courant, 12).map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          )}
+        </div>
       </div>
     );
   };
@@ -154,7 +156,7 @@ const Planification: React.FC = () => {
       <div className="entete-vue">
         <div>
           <h1>Planification</h1>
-          <p>Répartissez vos UE sur les semestres à venir en tenant compte des ouvertures, des prérequis et de votre charge.</p>
+          <p>Glissez vos UE d'un semestre à l'autre, ou laissez BetterCnam proposer un planning.</p>
         </div>
       </div>
 
@@ -187,7 +189,7 @@ const Planification: React.FC = () => {
                   À valider en parallèle, hors semestres de cours : {proposition.horsSemestres.map(c => `${c} (${ue(c).nom}${ue(c).ects ? `, ${ue(c).ects} ECTS` : ''})`).join(', ')}.
                 </p>
               )}
-              <p className="discret">Les UE proposées apparaissent en pointillés ci-dessous.</p>
+              <p className="discret">Les UE proposées apparaissent en pointillés ci-dessous : vérifiez-les avant d'appliquer.</p>
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
                 <button className="bouton bouton--principal" onClick={appliquer}><Icone nom="check" taille={16} /> Appliquer ce planning</button>
                 <button className="bouton" onClick={() => setProposition(null)}>Annuler</button>
@@ -228,7 +230,7 @@ const Planification: React.FC = () => {
             <span className="colonne__titre">À planifier</span>
             <span className="discret">{nonPlanifiees.length} UE</span>
           </div>
-          {nonPlanifiees.length === 0 && <p className="discret">Ajoutez des UE « À faire » depuis le catalogue.</p>}
+          {nonPlanifiees.length === 0 && <div className="colonne__vide">Rien à planifier. Ajoutez des UE « À faire » depuis le catalogue.</div>}
           {nonPlanifiees.map(carte)}
         </div>
         {colonnes.map(s => {
@@ -236,14 +238,18 @@ const Planification: React.FC = () => {
           const ects = charge.get(s) ?? 0;
           const passe = ordreSemestre(s) < ordreSemestre(courant);
           return (
-            <div key={s} className="colonne" data-courant={s === courant} {...zone(s)}>
+            <div key={s} className="colonne" data-courant={s === courant} data-passe={passe} {...zone(s)}>
               <div className="colonne__entete">
                 <span className="colonne__titre">{s}</span>
                 <span className="discret">{s === courant ? 'en cours' : passe ? 'passé' : ''}</span>
               </div>
               <BarreProgression valides={ects} total={plafond} taille="fine" libelle={`Charge ${s}`} surcharge={ects > plafond} />
-              <span className="discret" style={{ color: ects > plafond ? 'var(--rouge)' : undefined }}>{ects} / {plafond} ECTS</span>
+              <div className="charge" data-surcharge={ects > plafond}>
+                <span>Charge</span>
+                <span>{ects} / {plafond} ECTS</span>
+              </div>
               {codes.map(carte)}
+              {codes.length === 0 && <div className="colonne__vide">Glissez une UE ici</div>}
             </div>
           );
         })}

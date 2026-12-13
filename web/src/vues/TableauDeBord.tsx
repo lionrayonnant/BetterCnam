@@ -4,6 +4,7 @@ import { moyennePonderee } from '../domain/stats';
 import { BarreProgression, formaterDate, LigneUE } from '../components/communs';
 import type { Evenement } from '../types';
 import { BADGES } from '../domain/gamification';
+import { semestreDe } from '../domain/semestres';
 
 const LIBELLE_STATUT: Record<string, string> = {
   not_selected: 'retirée du suivi',
@@ -29,43 +30,54 @@ const TableauDeBord: React.FC = () => {
   const prochaines = [...new Set(evaluations.flatMap(ev => prochainesUEs(ctx, ev, 6)))].slice(0, 6);
   const activite = etat.evenements.slice(-8).reverse();
 
+  const semestre = semestreDe(new Date());
+  const sousTitre = enCours.length > 0
+    ? `Semestre ${semestre} · ${enCours.length} UE en cours`
+    : `Semestre ${semestre} · aucune UE en cours`;
+
   return (
     <>
       <div className="entete-vue">
         <div>
           <h1>Tableau de bord</h1>
-          <p>Votre parcours au Cnam en un coup d'œil.</p>
+          <p>{sousTitre}</p>
         </div>
       </div>
 
       <div className="grille" style={{ marginBottom: '1rem' }}>
         {evaluations.length === 0 && (
           <div className="carte carte--accent">
-            <div className="carte__titre">Objectif</div>
-            <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>Quel diplôme préparez-vous ?</h2>
-            <p className="discret" style={{ marginBottom: '1rem' }}>
+            <div className="carte__titre">Pour commencer</div>
+            <h2 className="titre-vedette" style={{ marginBottom: '0.5rem' }}>Quel diplôme préparez-vous ?</h2>
+            <p style={{ color: 'var(--texte-2)', marginBottom: '1rem', maxWidth: '60ch' }}>
               Choisissez-le pour suivre vos ECTS par année et par bloc, et voir les prochaines UE accessibles.
             </p>
-            <a className="bouton" href={lienVue('reglages')}>Choisir mon diplôme</a>
+            <a className="bouton bouton--principal" href={lienVue('reglages')}>Choisir mon diplôme</a>
           </div>
         )}
         {evaluations.map(ev => (
           <div key={ev.diplome.code} className="carte carte--accent">
             <div className="carte__titre">
-              <span>{ev.diplome.nature || 'Diplôme visé'}</span>
-              <span>{ev.diplome.code}</span>
+              <span>{ev.diplome.nature || 'Diplôme visé'} · <span className="code-ue" style={{ color: 'inherit' }}>{ev.diplome.code}</span></span>
+              <a href={lienVue('arbre')}>Voir l'arbre →</a>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
-              <h2 style={{ fontSize: '1.25rem', maxWidth: '40ch' }}>{ev.diplome.intitule}</h2>
-              <div className="kpi__valeur" style={{ fontSize: '2.4rem' }}>{Math.round(ev.pourcentage)}%</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '0.5rem 1.5rem', flexWrap: 'wrap' }}>
+              <h2 className="titre-vedette" style={{ maxWidth: '44ch' }}>{ev.diplome.intitule}</h2>
+              <div className="pourcentage">{Math.round(ev.pourcentage)}<small> %</small></div>
             </div>
-            <div style={{ margin: '0.9rem 0 0.4rem' }}>
+            <div style={{ margin: '0.9rem 0 0.5rem' }}>
               <BarreProgression valides={ev.valides} enCours={ev.enCours} total={ev.requis} taille="epaisse" libelle="Avancement du diplôme" />
             </div>
-            <p className="discret">
-              {ev.valides} / {ev.requis} ECTS du programme validés{ev.enCours > 0 && ` · ${ev.enCours} en cours`}
-              {ev.complet && ' · 🎓 programme complet !'}
-            </p>
+            <div className="legende" style={{ justifyContent: 'space-between' }}>
+              <span>
+                <strong style={{ color: 'var(--texte)' }}>{ev.valides} / {ev.requis} ECTS</strong>&nbsp;validés
+                {ev.complet && ' · 🎓 programme complet !'}
+              </span>
+              <span style={{ gap: '1rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><i className="barre-valide" />validés</span>
+                {ev.enCours > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><i className="barre-encours" />{ev.enCours} en cours</span>}
+              </span>
+            </div>
             {ev.annees.length > 1 && (
               <div className="annees">
                 {ev.annees.map(a => (
@@ -82,19 +94,19 @@ const TableauDeBord: React.FC = () => {
       </div>
 
       <div className="grille grille--kpi" style={{ marginBottom: '1rem' }}>
-        <div className="carte">
-          <div className="kpi__valeur">{ectsValides}<small> ECTS</small></div>
+        <div className="carte kpi">
+          <div className="kpi__valeur">{ectsValides}<small>ECTS</small></div>
           <div className="kpi__libelle">validés au total</div>
         </div>
-        <div className="carte">
+        <div className="carte kpi">
           <div className="kpi__valeur">{validees.length}</div>
-          <div className="kpi__libelle">UE validées</div>
+          <div className="kpi__libelle">UE validée{validees.length > 1 ? 's' : ''}</div>
         </div>
-        <div className="carte">
+        <div className="carte kpi">
           <div className="kpi__valeur">{enCours.length}</div>
           <div className="kpi__libelle">UE en cours</div>
         </div>
-        <div className="carte">
+        <div className="carte kpi">
           <div className="kpi__valeur">{moyenne ?? '—'}{moyenne !== null && <small>/20</small>}</div>
           <div className="kpi__libelle">moyenne pondérée</div>
         </div>
@@ -102,22 +114,25 @@ const TableauDeBord: React.FC = () => {
 
       <div className="grille grille--2">
         <div className="carte">
-          <div className="carte__titre">En cours</div>
+          <div className="carte__titre"><span>En cours</span><a href={lienVue('ues')}>Mes UE →</a></div>
           {enCours.length === 0 ? (
-            <p className="vide">Aucune UE en cours.<br /><a href={lienVue('ues')}>Trouver une UE</a></p>
+            <div className="vide">
+              Aucune UE en cours.
+              <br /><a className="bouton bouton--petit" href={lienVue('ues')}>Trouver une UE</a>
+            </div>
           ) : (
             <div className="liste-ue">{enCours.map(e => <LigneUE key={e.code} code={e.code} />)}</div>
           )}
         </div>
 
         <div className="carte">
-          <div className="carte__titre">Prochaines UE accessibles</div>
+          <div className="carte__titre"><span>Prochaines UE accessibles</span>{evaluations.length > 0 && <a href={lienVue('planification')}>Planifier →</a>}</div>
           {evaluations.length === 0 ? (
             <p className="vide">Choisissez un diplôme pour obtenir des suggestions.</p>
           ) : prochaines.length === 0 ? (
             <p className="vide">Rien à proposer : tout est en cours ou validé 🎉</p>
           ) : (
-            <div className="liste-ue">{prochaines.map(c => <LigneUE key={c} code={c} />)}</div>
+            <div className="liste-ue">{prochaines.map(c => <LigneUE key={c} code={c} action="ajouter" />)}</div>
           )}
         </div>
 

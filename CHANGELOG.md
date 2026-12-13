@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 — 2026-12
+
+Nouvelle identité visuelle et passe d'ergonomie.
+
+### Identité « Carnet de parcours »
+- Palette papier et encre (fond crème, bleu nuit), vermillon réservé aux actions ; l'app ne reprend plus le rouge institutionnel du Cnam.
+- Typographies embarquées (aucun appel externe) : Fraunces pour les titres, Inter pour l'interface, JetBrains Mono pour les codes d'UE.
+- Nouveau logo (jalons reliés vers un objectif) et favicon ; thème sombre revu.
+
+### Ergonomie
+- **Mes UE** : bascule « Mon suivi / Tout le catalogue » séparée des filtres de statut, compteurs par statut, bouton pour chercher dans le catalogue quand le suivi ne donne rien.
+- Lignes d'UE : le statut n'est plus affiché deux fois (puce + sélecteur) ; les UE suggérées ont un simple bouton « Ajouter ».
+- **Tableau de bord** : carte du diplôme sans aplat rouge, légende de la barre (validés / en cours), sous-titre contextuel (semestre, UE en cours), raccourcis vers l'arbre, Mes UE et la planification.
+- **Arbre** : liens de prérequis affichés uniquement autour de l'UE survolée, légende distinguant clairement « Disponible » et « Prérequis manquants », libellé « Parcours suivi ».
+- **Planification** : cartes plus légères (sélecteur de semestre discret), colonnes vides signalées comme zones de dépôt, charge lisible.
+- **Fiche UE** : statut et alerte de prérequis dans l'en-tête fixe ; le bouton Fermer n'apparaît plus comme sélectionné à l'ouverture.
+- Notifications : plusieurs badges obtenus d'un coup sont regroupés en une seule notification, trois au plus à l'écran.
+- Pastille de niveau libellée dans l'en-tête.
+
 ## 2.0.0 — 2026-12
 
 Refonte complète pour l'auto-hébergement (Raspberry Pi).
