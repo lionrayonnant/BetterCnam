@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import ProgressionCard from './components/ProgressionCard';
 import UECard from './components/UECard';
 import SearchAndFilter from './components/SearchAndFilter';
 import StatistiquesNotes from './components/StatistiquesNotes';
 import GestionnaireDonnees from './components/GestionnaireDonnees';
 import { chargerUEs, sauvegarderProgression, chargerProgression } from './utils/dataLoader';
-import { UE, UESelectionnee, Progression, Filtres, StatistiquesNotes as StatsNotes, Onglet } from './types';
+import { UE, UESelectionnee, Progression, Filtres, Onglet } from './types';
+import { calculerStatistiquesNotes } from './domain/stats';
 import './App.css';
 
 const App: React.FC = () => {
   const [ues, setUes] = useState<UE[]>([]);
-  const [uesSelectionnees, setUesSelectionnees] = useState<Record<string, UESelectionnee>>({});
+  const [uesSelectionnees, setUesSelectionnees] = useState<Record<string, UESelectionnee>>(chargerProgression);
   const [filtres, setFiltres] = useState<Filtres>({
     statut: 'tous',
     recherche: '',
@@ -19,11 +20,7 @@ const App: React.FC = () => {
   const [ongletActif, setOngletActif] = useState<Onglet>('avancement');
 
   useEffect(() => {
-    const uesData = chargerUEs();
-    setUes(uesData);
-    
-    const progressionSauvegardee = chargerProgression();
-    setUesSelectionnees(progressionSauvegardee);
+    chargerUEs().then(setUes);
   }, []);
 
   useEffect(() => {
@@ -59,45 +56,6 @@ const App: React.FC = () => {
     };
   };
 
-  const calculerStatistiquesNotes = (): StatsNotes => {
-    const uesAvecNotes = Object.values(uesSelectionnees)
-      .filter(ue => ue.statut === 'completed' && ue.note !== undefined)
-      .map(ue => ue.note!);
-
-    if (uesAvecNotes.length === 0) {
-      return {
-        moyenne: 0,
-        mediane: 0,
-        meilleureNote: 0,
-        pireNote: 0,
-        nombreNotes: 0,
-        repartition: {}
-      };
-    }
-
-    const notesTriees = [...uesAvecNotes].sort((a, b) => a - b);
-    const moyenne = uesAvecNotes.reduce((sum, note) => sum + note, 0) / uesAvecNotes.length;
-    const mediane = notesTriees[Math.floor(notesTriees.length / 2)];
-    const meilleureNote = Math.max(...uesAvecNotes);
-    const pireNote = Math.min(...uesAvecNotes);
-
-    // Calculer la répartition des notes
-    const repartition: Record<string, number> = {};
-    uesAvecNotes.forEach(note => {
-      const tranche = `${Math.floor(note / 5) * 5}-${Math.floor(note / 5) * 5 + 4}`;
-      repartition[tranche] = (repartition[tranche] || 0) + 1;
-    });
-
-    return {
-      moyenne: Math.round(moyenne * 100) / 100,
-      mediane,
-      meilleureNote,
-      pireNote,
-      nombreNotes: uesAvecNotes.length,
-      repartition
-    };
-  };
-
   const filtrerUEs = (): UESelectionnee[] => {
     let uesFiltrees = ues.map(ue => {
       const ueSelectionnee = uesSelectionnees[ue.code];
@@ -124,40 +82,21 @@ const App: React.FC = () => {
     return uesFiltrees;
   };
 
-  const handleStatusChange = (code: string, statut: UESelectionnee['statut']) => {
-    setUesSelectionnees(prev => ({
-      ...prev,
-      [code]: {
-        ...prev[code],
-        code,
-        nom: ues.find(ue => ue.code === code)?.nom || '',
-        statut
-      }
-    }));
+  const nomUE = (code: string) => ues.find(ue => ue.code === code)?.nom || '';
+
+  const majUE = (code: string, champs: Partial<UESelectionnee>) => {
+    setUesSelectionnees(prev => {
+      const base: UESelectionnee = prev[code] ?? { code, nom: nomUE(code), statut: 'not_selected' };
+      return { ...prev, [code]: { ...base, ...champs } };
+    });
   };
 
-  const handleNoteChange = (code: string, note: number) => {
-    setUesSelectionnees(prev => ({
-      ...prev,
-      [code]: {
-        ...prev[code],
-        note
-      }
-    }));
-  };
-
-  const handleCommentChange = (code: string, commentaire: string) => {
-    setUesSelectionnees(prev => ({
-      ...prev,
-      [code]: {
-        ...prev[code],
-        commentaire
-      }
-    }));
-  };
+  const handleStatusChange = (code: string, statut: UESelectionnee['statut']) => majUE(code, { statut });
+  const handleNoteChange = (code: string, note: number | undefined) => majUE(code, { note });
+  const handleCommentChange = (code: string, commentaire: string) => majUE(code, { commentaire });
 
   const progression = calculerProgression();
-  const statistiques = calculerStatistiquesNotes();
+  const statistiques = calculerStatistiquesNotes(Object.values(uesSelectionnees));
   const uesFiltrees = filtrerUEs();
 
   // Icônes pour les onglets
@@ -229,7 +168,7 @@ const App: React.FC = () => {
 
                 {uesFiltrees.length === 0 && (
                   <div className="no-results">
-                    <p>No UEs found matching your criteria.</p>
+                    <p>Aucune UE ne correspond à vos critères.</p>
                   </div>
                 )}
               </>
