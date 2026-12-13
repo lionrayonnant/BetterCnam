@@ -276,16 +276,20 @@
    "code": "NFA032",
    "nom": "Programmation Java : programmation objet",
    "ects": 6,
-   "prerequisUes": [
-    "NFA031"
+   "prerequisGroupes": [
+    [
+     "NFA031"
+    ]
    ]
   },
   "NFA035": {
    "code": "NFA035",
    "nom": "Programmation Java : bibliothèques et patterns",
    "ects": 4,
-   "prerequisUes": [
-    "NFA032"
+   "prerequisGroupes": [
+    [
+     "NFA032"
+    ]
    ]
   },
   "NFA004": {

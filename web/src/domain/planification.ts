@@ -1,5 +1,5 @@
 import type { EntreeProgression, GroupeProgramme, Offre, PreferencesPlanification } from '../types';
-import { estValidee, ectsUE, type Contexte, type EvaluationDiplome, type EvaluationGroupe } from './arbre';
+import { estValidee, ectsUE, libellePrerequis, prerequisCites, prerequisManquants, type Contexte, type EvaluationDiplome, type EvaluationGroupe } from './arbre';
 import { ordreSemestre, semestreDe } from './semestres';
 
 export const ECTS_MAX_DEFAUT = 24;
@@ -136,15 +136,16 @@ export function alertesPlan(c: ContextePlan, affectations = affectationsActuelle
     if (disponibilite(c.offres[code], s, c.prefs) === 'fermee') {
       alertes.push({ type: 'fermee', code, semestre: s, message: `${code} n'est pas ouverte au ${periode(s)}${c.prefs.centre ? ` à ${c.prefs.centre}` : ''}` });
     }
-    for (const p of c.ues[code]?.prerequisUes ?? []) {
-      if (!c.ues[p] || estValidee(c, p)) continue;
-      const sp = affectations[p];
-      if (!sp || ordreSemestre(sp) >= ordreSemestre(s)) {
-        alertes.push({
-          type: 'prerequis', code, semestre: s,
-          message: sp ? `${p} (prérequis de ${code}) est planifiée au même semestre ou après` : `${p}, prérequis de ${code}, n'est ni validée ni planifiée`,
-        });
-      }
+    for (const g of prerequisManquants(c, code)) {
+      const planifiees = g.filter(p => affectations[p]).map(p => affectations[p]);
+      if (planifiees.some(sp => ordreSemestre(sp) < ordreSemestre(s))) continue;
+      const libelle = libellePrerequis(g);
+      alertes.push({
+        type: 'prerequis', code, semestre: s,
+        message: planifiees.length
+          ? `${libelle} (prérequis de ${code}) est planifiée au même semestre ou après`
+          : `${libelle}, prérequis de ${code}, n'est ni validée ni planifiée`,
+      });
     }
   }
   for (const [s, ects] of chargeParSemestre(c, affectations)) {
@@ -165,7 +166,7 @@ export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
   // Pour un choix : d'abord les UE déjà suivies, puis celles ouvertes et sans prérequis manquant.
   const score = (code: string) =>
     (suivie(code) ? 0 : 10) + (disponibilite(c.offres[code], 'S1', c.prefs) === 'fermee' && disponibilite(c.offres[code], 'S2', c.prefs) === 'fermee' ? 5 : 0)
-    + ((c.ues[code]?.prerequisUes ?? []).filter(p => c.ues[p] && !estValidee(c, p)).length);
+    + prerequisManquants(c, code).length;
 
   const choisir = (codes: string[], requis: number) => {
     let cumul = 0;
@@ -226,17 +227,23 @@ export function planifier(c: ContextePlan, codes: string[], depuis = semestreSui
   const nonPlacees: string[] = [];
 
   // Ordre topologique approximatif : les UE dont d'autres dépendent passent d'abord.
-  const dependants = (code: string) => aPlacer.filter(x => c.ues[x]?.prerequisUes?.includes(code)).length;
+  const dependants = (code: string) => aPlacer.filter(x => prerequisCites(c, x).includes(code)).length;
   const restantes = [...aPlacer].sort((a, b) => dependants(b) - dependants(a));
 
   let progres = true;
   while (restantes.length > 0 && progres) {
     progres = false;
     for (const code of [...restantes]) {
-      const prerequis = (c.ues[code]?.prerequisUes ?? []).filter(p => c.ues[p] && !estValidee(c, p));
-      // Un prérequis qui n'est ni validé, ni à placer, ni en cours n'empêche pas de planifier (simple alerte).
-      if (prerequis.some(p => restantes.includes(p))) continue;
-      const apres = Math.max(-Infinity, ...prerequis.filter(p => affectations[p]).map(p => ordreSemestre(affectations[p])));
+      // Pour chaque groupe de prérequis non validé : après la plus tôt de ses UE placées ; si aucune
+      // n'est placée mais qu'une reste à placer, on attend. Sinon (ni validée ni prévue) : simple alerte.
+      let attendre = false;
+      let apres = -Infinity;
+      for (const g of prerequisManquants(c, code)) {
+        const placees = g.filter(p => affectations[p]).map(p => ordreSemestre(affectations[p]));
+        if (placees.length) apres = Math.max(apres, Math.min(...placees));
+        else if (g.some(p => restantes.includes(p))) attendre = true;
+      }
+      if (attendre) continue;
       const ects = ectsUE(c, code) || 3;
       const annuelle = estAnnuelle(c.offres[code], c.prefs);
       const cible = semestres.find(s => {

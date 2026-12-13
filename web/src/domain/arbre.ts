@@ -12,9 +12,18 @@ const statut = (ctx: Contexte, code: string): Statut => ctx.progression[code]?.s
 export const estValidee = (ctx: Contexte, code: string) => statut(ctx, code) === 'completed';
 export const ectsUE = (ctx: Contexte, code: string): number => ctx.ues[code]?.ects ?? 0;
 
-/** Prérequis (codes d'UE cités dans la fiche) qui ne sont pas encore validés. */
-export const prerequisManquants = (ctx: Contexte, code: string): string[] =>
-  (ctx.ues[code]?.prerequisUes ?? []).filter(p => ctx.ues[p] && !estValidee(ctx, p));
+/** Groupes de prérequis de l'UE, limités aux UE connues du catalogue. */
+export const groupesPrerequis = (ctx: Contexte, code: string): string[][] =>
+  (ctx.ues[code]?.prerequisGroupes ?? []).map(g => g.filter(p => ctx.ues[p])).filter(g => g.length > 0);
+
+/** Toutes les UE citées comme prérequis (pour tracer les liens). */
+export const prerequisCites = (ctx: Contexte, code: string): string[] => [...new Set(groupesPrerequis(ctx, code).flat())];
+
+/** Groupes de prérequis dont aucune UE n'est validée. */
+export const prerequisManquants = (ctx: Contexte, code: string): string[][] =>
+  groupesPrerequis(ctx, code).filter(g => !g.some(p => estValidee(ctx, p)));
+
+export const libellePrerequis = (g: string[]): string => g.join(' ou ');
 
 export function etatNoeud(ctx: Contexte, code: string): EtatNoeud {
   switch (statut(ctx, code)) {

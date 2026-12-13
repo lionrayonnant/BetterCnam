@@ -9,7 +9,8 @@ export interface UE {
   duree?: string;
   departement?: string;
   thematiques?: string[];
-  prerequisUes?: string[];
+  /** Prérequis : chaque groupe est satisfait par l'une de ses UE (« NFA031 ou NFA001 »). */
+  prerequisGroupes?: string[][];
   diplomes?: string[];
   incomplet?: boolean;
   url?: string;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../contexte';
 import { chargerDetails } from '../store';
 import { listeSemestres } from '../domain/semestres';
-import { prerequisManquants } from '../domain/arbre';
+import { libellePrerequis, prerequisCites, prerequisManquants } from '../domain/arbre';
 import type { DetailsUE } from '../types';
 import Icone from './Icone';
 import { LigneUE, PuceEcts, PuceEtat, SelecteurStatut } from './communs';
@@ -29,7 +29,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
     return () => window.removeEventListener('keydown', touche);
   }, [fermerFiche]);
 
-  const prerequis = (u.prerequisUes ?? []).filter(p => catalogue.ues[p]);
+  const prerequis = prerequisCites(ctx, code);
   const manquants = prerequisManquants(ctx, code);
   const diplomes = (u.diplomes ?? []).map(d => catalogue.diplomes[d]).filter(Boolean);
   const vises = new Set(etat.profil.diplomes ?? []);
@@ -59,7 +59,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
             <SelecteurStatut code={code} />
             {manquants.length > 0 && statut === 'not_selected' && (
               <p className="discret" style={{ marginTop: '0.5rem' }}>
-                <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.join(', ')}
+                <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.map(libellePrerequis).join(', ')}
               </p>
             )}
           </section>

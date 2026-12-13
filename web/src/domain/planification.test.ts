@@ -136,3 +136,24 @@ describe('planifier', () => {
     expect(planifier(c, ['MVA003']).nonPlacees).toEqual(['MVA003']);
   });
 });
+
+describe('prérequis alternatifs', () => {
+  const avecAlternative = (): ContextePlan => {
+    const c = contexte();
+    return { ...c, ues: { ...c.ues, NFA032: { ...c.ues.NFA032, prerequisGroupes: [['NFA031', 'NFA001']] }, NFA001: { code: 'NFA001', nom: 'ancienne UE', ects: 6 } } };
+  };
+
+  it('un seul membre validé suffit', () => {
+    const c = avecAlternative();
+    c.progression = { NFA001: { code: 'NFA001', nom: 'x', statut: 'completed' } };
+    const r = planifier(c, ['NFA032'], '2026-27 S2');
+    expect(r.affectations.NFA032).toBe('2026-27 S2');
+    expect(alertesPlan(c, r.affectations).filter(a => a.type === 'prerequis')).toEqual([]);
+  });
+
+  it('libellé « A ou B » quand aucun n\'est prévu', () => {
+    const c = avecAlternative();
+    c.progression = { NFA032: { code: 'NFA032', nom: 'x', statut: 'to_do', semestre: '2027-28 S1' } };
+    expect(alertesPlan(c).map(a => a.message)).toContain("NFA031 ou NFA001, prérequis de NFA032, n'est ni validée ni planifiée");
+  });
+});
