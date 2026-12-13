@@ -1,12 +1,89 @@
+export type Statut = 'not_selected' | 'to_do' | 'in_progress' | 'completed';
+
+/** UE du catalogue (data/ues.json, produit par CnamUEScrapper). */
 export interface UE {
   code: string;
   nom: string;
+  ects?: number | null;
+  nature?: string;
+  duree?: string;
+  departement?: string;
+  thematiques?: string[];
+  prerequisUes?: string[];
+  diplomes?: string[];
+  incomplet?: boolean;
+  url?: string;
 }
 
-export interface UESelectionnee extends UE {
-  statut: 'not_selected' | 'to_do' | 'in_progress' | 'completed';
+/** Textes longs d'une UE, chargés à la demande (data/ues-details.json). */
+export interface DetailsUE {
+  prerequis?: string;
+  objectifs?: string;
+  competences?: string[];
+}
+
+export interface GroupeProgramme {
+  type: 'obligatoire' | 'choix';
+  libelle: string;
+  ects?: number;
+  ues?: string[];
+  sousGroupes?: GroupeProgramme[];
+}
+
+export interface AlternativeProgramme {
+  libelle: string;
+  groupes: GroupeProgramme[];
+}
+
+export interface Diplome {
+  code: string;
+  intitule: string;
+  nature: string;
+  ects: number | null;
+  niveauEntree?: string;
+  niveauSortie?: string;
+  thematiques?: string[];
+  modalitesEvaluation?: string;
+  annees: { nom: string; segments: { alternatives: AlternativeProgramme[] }[] }[];
+  url: string;
+}
+
+/** Suivi d'une UE par l'utilisateur (stocké côté serveur). */
+export interface EntreeProgression {
+  code: string;
+  nom: string;
+  statut: Statut;
   note?: number;
   commentaire?: string;
+  semestre?: string;
+  majLe?: string;
+}
+
+/** @deprecated nom historique, conservé pour les composants existants */
+export type UESelectionnee = EntreeProgression;
+
+export interface Evenement {
+  id: number;
+  type: 'statut' | 'note' | 'badge' | 'import' | string;
+  code: string | null;
+  donnees: Record<string, unknown>;
+  creeLe: string;
+}
+
+export interface Profil {
+  /** Diplômes visés (codes Cnam). */
+  diplomes?: string[];
+  /** Parcours choisi pour chaque segment à alternatives : { diplome: { "annee/segment": indexAlternative } } */
+  parcours?: Record<string, Record<string, number>>;
+  theme?: 'auto' | 'clair' | 'sombre';
+  [cle: string]: unknown;
+}
+
+export interface Etat {
+  progression: Record<string, EntreeProgression>;
+  profil: Profil;
+  badges: Record<string, string>;
+  evenements: Evenement[];
 }
 
 export interface Progression {
@@ -18,7 +95,7 @@ export interface Progression {
 }
 
 export interface Filtres {
-  statut: 'tous' | 'not_selected' | 'to_do' | 'in_progress' | 'completed';
+  statut: 'tous' | Statut;
   recherche: string;
   afficherSelectionnees: boolean;
 }
@@ -32,4 +109,4 @@ export interface StatistiquesNotes {
   repartition: Record<string, number>;
 }
 
-export type Onglet = 'avancement' | 'statistiques' | 'donnees'; 
+export type Onglet = 'avancement' | 'statistiques' | 'donnees';
