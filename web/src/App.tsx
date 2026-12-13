@@ -11,6 +11,9 @@ import Arbre from './vues/Arbre';
 import Planification from './vues/Planification';
 import Statistiques from './vues/Statistiques';
 import Reglages from './vues/Reglages';
+import VueProfil from './vues/Profil';
+import Notifications from './components/Notifications';
+import { useApp } from './contexte';
 import type { Profil } from './types';
 import './styles.css';
 
@@ -20,7 +23,6 @@ const NAVIGATION: [Vue, NomIcone, string, string][] = [
   ['arbre', 'arbre', 'Arbre', 'Arbre'],
   ['planification', 'calendrier', 'Planification', 'Planning'],
   ['statistiques', 'stats', 'Statistiques', 'Stats'],
-  ['reglages', 'reglages', 'Réglages', 'Réglages'],
 ];
 
 const VUES: Record<Vue, React.FC> = {
@@ -29,6 +31,7 @@ const VUES: Record<Vue, React.FC> = {
   arbre: Arbre,
   planification: Planification,
   statistiques: Statistiques,
+  profil: VueProfil,
   reglages: Reglages,
 };
 
@@ -47,7 +50,18 @@ function appliquerTheme(theme: Profil['theme']) {
   }
 }
 
-const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean }> = ({ vue, enregistrement }) => (
+/** Pastille de niveau : lien vers le profil. */
+const PastilleNiveau: React.FC<{ actif: boolean }> = ({ actif }) => {
+  const { niveau } = useApp();
+  return (
+    <a className="pastille-niveau" href={lienVue('profil')} aria-current={actif ? 'page' : undefined} title={`${niveau.titre} — ${niveau.xp} XP`}>
+      <span className="pastille-niveau__num">{niveau.niveau}</span>
+      <span className="pastille-niveau__barre"><span style={{ width: `${Math.round(niveau.avancement * 100)}%` }} /></span>
+    </a>
+  );
+};
+
+const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean; avecNiveau?: boolean }> = ({ vue, enregistrement, avecNiveau }) => (
   <header className="barre-haut">
     <div className="barre-haut__contenu">
       <a className="logo" href={lienVue('tableau')}>
@@ -65,6 +79,10 @@ const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean }> = ({ vue, enre
           </a>
         ))}
       </nav>
+      {avecNiveau && <PastilleNiveau actif={vue === 'profil'} />}
+      <a className="bouton bouton--icone" href={lienVue('reglages')} aria-label="Réglages" aria-current={vue === 'reglages' ? 'page' : undefined}>
+        <Icone nom="reglages" />
+      </a>
     </div>
   </header>
 );
@@ -108,7 +126,7 @@ const App: React.FC = () => {
   return (
     <FournisseurApp catalogue={catalogue} donnees={donnees} etat={etat}>
       <div className="coquille">
-        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} />
+        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau />
         <main className="principal">
           {erreur && (
             <div className="message message--erreur">
@@ -120,6 +138,7 @@ const App: React.FC = () => {
           <VueActive />
         </main>
         {fiche && <FicheUE key={fiche} code={fiche} />}
+        <Notifications />
       </div>
     </FournisseurApp>
   );
