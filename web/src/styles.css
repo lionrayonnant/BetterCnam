@@ -523,3 +523,12 @@ button.puce { border: none; cursor: pointer; font-family: var(--mono); }
 .notification__icone { font-size: 1.5rem; animation: tourne 0.8s ease-out; }
 @keyframes pop { from { transform: translateY(20px) scale(0.95); opacity: 0; } }
 @keyframes tourne { from { transform: rotate(-30deg) scale(0.4); } 60% { transform: rotate(10deg) scale(1.2); } }
+
+/* ------------------------------------------------------------------ comparateur de diplômes */
+.comparateur { display: grid; gap: 0.6rem; }
+.comparateur__ligne { border: 1px solid var(--bordure); border-radius: var(--rayon-sm); padding: 0.75rem 0.9rem; display: grid; gap: 0.5rem; background: var(--surface); }
+.comparateur__entete { display: flex; gap: 0.75rem; align-items: flex-start; }
+.comparateur__pct { font-family: var(--titre); font-size: 1.5rem; line-height: 1; color: var(--encre); }
+.comparateur__pct small { font-size: 0.85rem; }
+.comparateur__pied { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.lien { background: none; border: 0; padding: 0; color: var(--encre); text-decoration: underline; cursor: pointer; font: inherit; }

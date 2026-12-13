@@ -54,7 +54,10 @@ const TableauDeBord: React.FC = () => {
             <p style={{ color: 'var(--texte-2)', marginBottom: '1rem', maxWidth: '60ch' }}>
               Choisissez-le pour suivre vos ECTS par année et par bloc, et voir les prochaines UE accessibles.
             </p>
-            <a className="bouton bouton--principal" href={lienVue('reglages')}>Choisir mon diplôme</a>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <a className="bouton bouton--principal" href={lienVue('reglages')}>Choisir mon diplôme</a>
+              <a className="bouton" href={lienVue('diplomes')}>Où comptent mes UE ?</a>
+            </div>
           </div>
         )}
         {evaluations.map(ev => (
@@ -80,6 +83,9 @@ const TableauDeBord: React.FC = () => {
                 {ev.enCours > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><i className="barre-encours" />{ev.enCours} en cours</span>}
               </span>
             </div>
+            <p className="discret" style={{ marginTop: '0.5rem' }}>
+              <a href={lienVue('diplomes')}>Comparer avec les autres diplômes →</a>
+            </p>
             {ev.annees.length > 1 && (
               <div className="annees">
                 {ev.annees.map(a => (

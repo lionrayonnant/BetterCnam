@@ -7,7 +7,7 @@ import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type De
 
 // --------------------------------------------------------------------------- routage
 
-export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages'] as const;
+export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages', 'diplomes'] as const;
 export type Vue = (typeof VUES)[number];
 
 const lireHash = (): { vue: Vue; fiche: string | null } => {

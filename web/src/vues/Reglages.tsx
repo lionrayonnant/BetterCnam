@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useApp } from '../contexte';
+import { lienVue, useApp } from '../contexte';
 import { api } from '../api';
 import Icone from '../components/Icone';
 import type { Profil } from '../types';
@@ -177,7 +177,7 @@ const Reglages: React.FC = () => {
       </div>
       <div className="grille grille--2" style={{ alignItems: 'start' }}>
         <section className="carte">
-          <div className="carte__titre">Diplômes visés</div>
+          <div className="carte__titre"><span>Diplômes visés</span><a href={lienVue('diplomes')}>Comparer →</a></div>
           <ChoixDiplomes />
         </section>
         <div className="grille">
