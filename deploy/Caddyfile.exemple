@@ -1,0 +1,8 @@
+# Optionnel : Caddy en frontal pour un nom local et HTTPS.
+# sudo apt install caddy, puis copier ce fichier dans /etc/caddy/Caddyfile.
+
+bettercnam.local {
+	tls internal
+	encode zstd gzip
+	reverse_proxy localhost:8080
+}

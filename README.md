@@ -1,74 +1,63 @@
-# CNAM Progress Tracker
+# BetterCnam
 
-Suivez et gérez votre progression dans vos UEs du CNAM de façon moderne, simple et personnalisée.
+Suivez votre parcours au Cnam : UE, diplôme visé, planification des semestres, arbre de compétences et un peu de jeu pour garder le rythme. L'application est auto-hébergée, par exemple sur une Raspberry Pi chez vous, et vos données ne quittent pas votre serveur.
 
-Vibecodé avec Cursor.
+## Fonctionnalités
 
----
+- **Tableau de bord** : avancement du diplôme visé en ECTS (par année), UE en cours, prochaines UE accessibles, activité récente.
+- **Catalogue des UE** : plus de 1 100 UE du Cnam, recherche sans accents (code, intitulé, thématique), filtres par statut, département et diplôme. La fiche détaillée de chaque UE affiche les prérequis, objectifs, compétences, diplômes concernés et un lien vers cnam.fr.
+- **Suivi** : statut (à faire, en cours, validée), note, semestre de passage, commentaire. Tout est synchronisé entre vos appareils.
+- **Planification** : colonnes par semestre en glisser-déposer et charge en ECTS avec plafond. Des alertes signalent une UE non ouverte ce semestre dans votre centre, un prérequis mal ordonné, une surcharge ou une UE oubliée sur un semestre passé. La **planification automatique** répartit le reste du diplôme et estime votre date de fin.
+- **Arbre de compétences** : le programme du diplôme bloc par bloc (choix « X ECTS parmi », parcours alternatifs, liens de prérequis), plus une vue des thématiques acquises de la découverte à l'expertise.
+- **Statistiques** : moyenne pondérée par les ECTS, médiane, répartition des notes, ECTS validés par semestre.
+- **Gamification** : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
+- **Données** : export et import JSON (y compris les exports de l'ancienne version), migration automatique proposée depuis le localStorage de la v1.
+- Thème clair, sombre ou automatique ; interface adaptée au mobile.
 
-## 🚀 Fonctionnalités principales
+## Déploiement sur Raspberry Pi
 
-- **Tableau d'avancement**
-  - Visualisez toutes les UEs du CNAM
-  - Filtrez par statut : À faire, En cours, Terminées
-  - Recherche instantanée par code ou nom d'UE
-  - Statut personnalisable pour chaque UE :
-    - Not Selected (non suivie)
-    - To Do (à faire)
-    - In Progress (en cours)
-    - Completed (terminée)
-  - Ajoutez une note et un commentaire pour chaque UE terminée
-  - Ajoutez des notes de progression pour les UEs en cours
+Prérequis sur la Pi : Raspberry Pi OS 64 bits, **Node.js ≥ 22.18** ([NodeSource](https://github.com/nodesource/distributions)), `rsync` et `curl`.
 
-- **Progression visuelle**
-  - Cercle de progression animé avec pourcentage
-  - Statistiques : nombre d'UEs terminées, en cours, à faire, total
-
-- **Statistiques des notes**
-  - Moyenne, médiane, meilleure et pire note
-  - Nombre total de notes
-  - Répartition graphique des notes par tranche
-
-- **Gestion des données**
-  - **Export** : sauvegardez toutes vos données dans un fichier JSON
-  - **Import** : restaurez vos données depuis un fichier JSON
-  - **Réinitialisation** : supprimez toutes vos données locales
-  - Données stockées sur votre serveur, synchronisées entre vos appareils
-  - Migration automatique proposée depuis l'ancienne version (localStorage)
-
-- **Filtres avancés**
-  - Filtre rapide par type d'UE (À faire, En cours, Terminées) via boutons
-  - Filtre par statut global (select)
-  - Affichage uniquement des UEs sélectionnées (checkbox)
-
-- **Interface moderne et responsive**
-  - Design épuré, couleurs douces, header rouge CNAM
-  - Icônes pour chaque statut et chaque onglet
-  - Adapté mobile/tablette/desktop
-
----
-
-## 📦 Installation & Lancement
-
-Prérequis : Node.js 22.18+ (TypeScript exécuté nativement, SQLite intégré via `node:sqlite`).
+Depuis votre poste, dans le dépôt :
 
 ```bash
-git clone https://github.com/lionrayonnant/BetterCnam.git
-cd BetterCnam
+./deploy/deploy.sh pi@raspberrypi.local
+```
+
+Le script :
+1. lance les tests et construit le front sur votre poste (la Pi n'a pas besoin des outils de build) ;
+2. envoie le projet par `rsync` ;
+3. exécute `deploy/install.sh` sur la Pi, qui :
+   - crée l'utilisateur système `bettercnam` ;
+   - installe le projet dans `/opt/bettercnam` (seule dépendance de production : Hono, environ 2 Mo) ;
+   - installe et démarre les services.
+
+Relancez la même commande pour chaque mise à jour.
+
+| Élément | Emplacement |
+|---|---|
+| Service | `bettercnam.service` (port 8080, redémarrage automatique, durci) |
+| Base de données | `/var/lib/bettercnam/bettercnam.sqlite` |
+| Sauvegardes | `/var/lib/bettercnam/sauvegardes/` (chaque nuit, 7 conservées) via `bettercnam-sauvegarde.timer` |
+| Configuration | `/etc/bettercnam.env` (voir `deploy/bettercnam.env.exemple`) |
+| Journaux | `journalctl -u bettercnam` |
+
+**Accès hors du réseau local** : définissez `BETTERCNAM_TOKEN` dans `/etc/bettercnam.env` (l'application demandera ce jeton) et placez un reverse proxy HTTPS devant (voir `deploy/Caddyfile.exemple`).
+
+**Restaurer une sauvegarde** : `sudo systemctl stop bettercnam`, copiez le fichier voulu sur `/var/lib/bettercnam/bettercnam.sqlite`, puis `sudo systemctl start bettercnam`.
+
+## Développement
+
+```bash
 npm install
-npm run build   # construit le front dans web/dist
-npm start       # serveur + front sur http://localhost:8080
-```
-
-Développement (deux terminaux) :
-
-```bash
 npm run dev:server   # API sur :8080 (rechargement automatique)
-npm run dev          # front Vite sur :5173, /api est relayé vers :8080
-npm test
+npm run dev          # front Vite sur :5173, /api relayé vers :8080
+npm test             # tests front (Vitest) et API (node:test)
+npm run build        # front de production dans web/dist
+npm start            # serveur + front sur :8080
 ```
 
-### Configuration (variables d'environnement)
+### Configuration
 
 | Variable | Défaut | Rôle |
 |---|---|---|
@@ -76,39 +65,35 @@ npm test
 | `HOST` | `0.0.0.0` | Interface d'écoute |
 | `BETTERCNAM_DB` | `data/bettercnam.sqlite` | Base SQLite |
 | `BETTERCNAM_WEB` | `web/dist` | Front construit |
-| `BETTERCNAM_TOKEN` | *(vide)* | Si défini, l'API exige ce jeton (`Authorization: Bearer …`) |
+| `BETTERCNAM_TOKEN` | *(vide)* | Si défini, l'API exige `Authorization: Bearer <jeton>` |
+| `BETTERCNAM_SAUVEGARDES` | `data/sauvegardes` | Dossier des sauvegardes (`npm run sauvegarde -w server`) |
+| `BETTERCNAM_SAUVEGARDES_NB` | `7` | Nombre de sauvegardes conservées |
 
-### Mettre à jour le catalogue des UE
+### Mettre à jour le catalogue
 
-Les données viennent de [CnamUEScrapper](https://github.com/lionrayonnant/CnamUEScrapper) :
+Le catalogue (UE, diplômes, ouvertures par centre et semestre) vient de [CnamUEScrapper](https://github.com/lionrayonnant/CnamUEScrapper), qui le met à jour chaque mois :
 
 ```bash
 npm run update-data                                   # depuis GitHub
 npm run update-data -- --from ../CnamUEScrapper/data  # depuis une copie locale
 ```
 
----
+Committez ensuite `web/public/data/` et redéployez.
 
-## 🎨 Technologies utilisées
-- React + TypeScript, Vite, Vitest
-- CSS moderne (responsive, flex, grid)
-- Serveur Node.js (Hono) + SQLite
+## Architecture
 
----
+```text
+web/      React 18 + TypeScript, Vite. Aucune dépendance d'interface externe.
+  src/domain/   logique métier pure et testée : évaluation des programmes, planification, XP et badges, statistiques
+  src/vues/     tableau de bord, UE, arbre, planification, statistiques, profil, réglages
+  public/data/  catalogue : ues.json (index), ues-details.json et offres.json (chargés à la demande), diplomes.json
+server/   Node ≥ 22.18 (TypeScript exécuté nativement) + Hono + node:sqlite
+  src/db.ts     schéma et accès SQLite : progression, journal d'événements, profil, badges
+  src/app.ts    API REST /api/*
+deploy/   systemd, sauvegardes, scripts d'installation et de déploiement
+scripts/  mise à jour du catalogue
+```
 
-## 📱 Responsive
-L'application est utilisable sur ordinateur, tablette et mobile.
+## Auteur
 
----
-
-## 🛡️ Confidentialité
-Vos données restent sur **votre** serveur (par exemple une Raspberry Pi chez vous). Aucun service tiers n'est contacté.
-
----
-
-## 📝 Auteur
-- [lionrayonnant](https://github.com/lionrayonnant)
-
----
-
-**Pour toute suggestion ou bug, ouvrez une issue sur le dépôt GitHub !**
+[lionrayonnant](https://github.com/lionrayonnant). Suggestions et bugs : ouvrez une issue.

@@ -1,0 +1,33 @@
+[Unit]
+Description=BetterCnam — suivi de parcours Cnam
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bettercnam
+Group=bettercnam
+WorkingDirectory=/opt/bettercnam
+EnvironmentFile=-/etc/bettercnam.env
+Environment=NODE_ENV=production
+Environment=PORT=8080
+Environment=BETTERCNAM_DB=/var/lib/bettercnam/bettercnam.sqlite
+ExecStart=/usr/bin/node --max-old-space-size=96 --disable-warning=ExperimentalWarning server/src/index.ts
+Restart=on-failure
+RestartSec=5
+
+# Durcissement
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/bettercnam
+StateDirectory=bettercnam
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
