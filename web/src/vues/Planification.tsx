@@ -182,6 +182,11 @@ const Planification: React.FC = () => {
                   ⚠ Impossible de placer : {proposition.nonPlacees.join(', ')} (jamais ouvertes avec vos contraintes ou prérequis en boucle).
                 </p>
               )}
+              {proposition.horsSemestres.length > 0 && (
+                <p className="discret">
+                  À valider en parallèle, hors semestres de cours : {proposition.horsSemestres.map(c => `${c} (${ue(c).nom}${ue(c).ects ? `, ${ue(c).ects} ECTS` : ''})`).join(', ')}.
+                </p>
+              )}
               <p className="discret">Les UE proposées apparaissent en pointillés ci-dessous.</p>
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
                 <button className="bouton bouton--principal" onClick={appliquer}><Icone nom="check" taille={16} /> Appliquer ce planning</button>

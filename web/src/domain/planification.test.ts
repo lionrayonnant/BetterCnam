@@ -123,6 +123,14 @@ describe('planifier', () => {
     expect(r.affectations).toEqual({ MVA003: '2027-28 S1' });
   });
 
+  it('met à part les unités d\'activité (expérience professionnelle)', () => {
+    const c = contexte({}, {}, { ectsMax: 12 });
+    const r = planifier(c, ['UAAL0S', 'MVA003']);
+    expect(r.horsSemestres).toEqual(['UAAL0S']);
+    expect(r.affectations.UAAL0S).toBeUndefined();
+    expect(Object.fromEntries(chargeParSemestre(c, { UAAL0S: '2027-28 S1', MVA003: '2027-28 S1' }))).toEqual({ '2027-28 S1': 6 });
+  });
+
   it('ne place pas une UE jamais ouverte', () => {
     const c = contexte({}, { MVA003: [o('Liban', 'S1')] }, { centre: 'Paris' });
     expect(planifier(c, ['MVA003']).nonPlacees).toEqual(['MVA003']);

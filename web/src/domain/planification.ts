@@ -21,6 +21,12 @@ export const sequenceSemestres = (depuis: string, nombre: number): string[] => {
 
 const periode = (s: string): 'S1' | 'S2' => (s.endsWith('S2') ? 'S2' : 'S1');
 
+/**
+ * Unités d'activité (codes « UA… ») : expérience professionnelle, stage, rapport. Elles se valident
+ * hors des semestres de cours et ne comptent donc pas dans la charge.
+ */
+export const estUniteActivite = (code: string): boolean => /^UA[A-Z0-9]/.test(code);
+
 // --------------------------------------------------------------------------- disponibilité
 
 export type Disponibilite = 'ouverte' | 'fermee' | 'inconnue';
@@ -89,6 +95,7 @@ export function chargeParSemestre(c: ContextePlan, affectations: Record<string, 
   const charge = new Map<string, number>();
   const ajouter = (s: string, n: number) => charge.set(s, (charge.get(s) ?? 0) + n);
   for (const [code, s] of Object.entries(affectations)) {
+    if (estUniteActivite(code)) continue;
     const ects = ectsUE(c, code) || 3;
     if (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1')) {
       ajouter(s, ects / 2);
@@ -122,6 +129,7 @@ export function alertesPlan(c: ContextePlan, affectations = affectationsActuelle
   const alertes: Alerte[] = [];
   const maintenant = ordreSemestre(courant(c));
   for (const [code, s] of Object.entries(affectations)) {
+    if (estUniteActivite(code)) continue;
     if (ordreSemestre(s) < maintenant && c.progression[code]?.statut === 'to_do') {
       alertes.push({ type: 'passe', code, semestre: s, message: `${code} est planifiée sur un semestre déjà passé` });
     }
@@ -195,6 +203,8 @@ export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
 export interface ResultatPlanification {
   affectations: Record<string, string>;
   nonPlacees: string[];
+  /** Unités d'activité (expérience professionnelle…) à valider en parallèle des cours. */
+  horsSemestres: string[];
   fin: string | null;
 }
 
@@ -209,7 +219,8 @@ export function planifier(c: ContextePlan, codes: string[], depuis = semestreSui
     if (e.statut === 'in_progress') fixes[e.code] = semestrePlanifie(c, e)!;
   }
   const affectations: Record<string, string> = { ...fixes };
-  const aPlacer = codes.filter(x => !estValidee(c, x) && !fixes[x]);
+  const horsSemestres = codes.filter(x => !estValidee(c, x) && estUniteActivite(x));
+  const aPlacer = codes.filter(x => !estValidee(c, x) && !fixes[x] && !estUniteActivite(x));
   const semestres = sequenceSemestres(depuis, HORIZON);
   const charge = chargeParSemestre(c, fixes);
   const nonPlacees: string[] = [];
@@ -252,5 +263,5 @@ export function planifier(c: ContextePlan, codes: string[], depuis = semestreSui
   const finUE = ([code, s]: [string, string]) => (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1') ? semestreSuivant(s) : s);
   const fin = [...planifies, ...Object.entries(fixes)].map(finUE)
     .sort((a, b) => ordreSemestre(b) - ordreSemestre(a))[0] ?? null;
-  return { affectations, nonPlacees, fin };
+  return { affectations, nonPlacees, horsSemestres, fin };
 }

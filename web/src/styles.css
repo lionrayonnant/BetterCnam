@@ -241,7 +241,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 
 /* --------------------------------------------------------------- listes d'UE */
 
-.liste-ue { display: flex; flex-direction: column; }
+.liste-ue { display: flex; flex-direction: column; container-type: inline-size; }
 .ligne-ue {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.4rem 0.9rem;
   padding: 0.7rem 0.4rem; border-bottom: 1px solid var(--bordure);
@@ -255,9 +255,11 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .pastille-statut[data-etat='validee'] { background: var(--vert); }
 .pastille-statut[data-etat='en_cours'] { background: var(--bleu); }
 .pastille-statut[data-etat='planifiee'] { background: var(--ambre); }
-@media (max-width: 640px) {
+/* Liste étroite (carte du tableau de bord, mobile) : le sélecteur passe sous l'intitulé. */
+@container (max-width: 560px) {
   .ligne-ue { grid-template-columns: auto 1fr; }
-  .ligne-ue > :last-child { grid-column: 1 / -1; justify-self: start; }
+  .ligne-ue > :last-child { grid-column: 2; justify-self: start; }
+  .ligne-ue__nom { white-space: normal; }
 }
 
 .filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
