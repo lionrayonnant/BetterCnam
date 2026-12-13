@@ -130,6 +130,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .principal { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; }
 
 @media (max-width: 860px) {
+  /* backdrop-filter créerait un bloc conteneur : la navigation fixe resterait dans l'en-tête. */
+  .barre-haut { backdrop-filter: none; background: var(--surface); }
   .navigation {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
     background: var(--surface); border-top: 1px solid var(--bordure);
