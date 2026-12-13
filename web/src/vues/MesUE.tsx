@@ -12,9 +12,11 @@ const FILTRES: [FiltreStatut, string][] = [
   ['in_progress', 'En cours'],
   ['to_do', 'À faire'],
   ['completed', 'Validées'],
+  ['failed', 'Ajournées'],
+  ['exempted', 'Dispensées'],
 ];
 
-const ORDRE: Record<Statut, number> = { in_progress: 0, to_do: 1, completed: 2, not_selected: 3 };
+const ORDRE: Record<Statut, number> = { in_progress: 0, to_do: 1, failed: 2, completed: 3, exempted: 4, not_selected: 5 };
 const PAGE = 50;
 
 /** Normalise pour une recherche insensible à la casse et aux accents. */
@@ -55,7 +57,7 @@ const MesUE: React.FC = () => {
   }, [catalogue.ues, etat.progression, statut, portee, departement, dansDiplomes, uesDiplomes, requete]);
 
   const comptes = useMemo(() => {
-    const r: Record<FiltreStatut, number> = { tous: candidats.length, to_do: 0, in_progress: 0, completed: 0 };
+    const r: Record<FiltreStatut, number> = { tous: candidats.length, to_do: 0, in_progress: 0, completed: 0, failed: 0, exempted: 0 };
     for (const c of candidats) {
       const s = statut(c);
       if (s !== 'not_selected') r[s]++;
@@ -116,7 +118,7 @@ const MesUE: React.FC = () => {
         </div>
         <div className="filtres">
           <div className="puces-filtre" role="group" aria-label="Filtrer par statut">
-            {FILTRES.map(([id, libelle]) => (
+            {FILTRES.filter(([id]) => id === filtre || !(id === 'failed' || id === 'exempted') || comptes[id] > 0).map(([id, libelle]) => (
               <button key={id} type="button" aria-pressed={filtre === id} onClick={() => { setFiltre(id); setLimite(PAGE); }}>
                 {libelle} <span className="compte">{comptes[id]}</span>
               </button>

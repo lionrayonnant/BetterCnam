@@ -1,4 +1,8 @@
-export type Statut = 'not_selected' | 'to_do' | 'in_progress' | 'completed';
+/** failed : ajournée (à repasser) ; exempted : dispensée (VAE, VES, équivalence), comptée comme validée sans note. */
+export type Statut = 'not_selected' | 'to_do' | 'in_progress' | 'completed' | 'failed' | 'exempted';
+
+/** Statuts qui valident l'UE (ECTS acquis, prérequis satisfaits). */
+export const estStatutValide = (s: Statut | undefined): boolean => s === 'completed' || s === 'exempted';
 
 /** UE du catalogue (data/ues.json, produit par CnamUEScrapper). */
 export interface UE {

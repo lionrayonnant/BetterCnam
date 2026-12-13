@@ -98,8 +98,10 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
   const majStatut = useCallback((code: string, statut: Statut) => {
     const entree = etat.progression[code];
     // Le semestre de validation est renseigné automatiquement s'il manque.
-    const semestre = statut === 'completed' && !entree?.semestre ? { semestre: semestreDe(new Date()) } : {};
-    majUE(ue(code), { statut, ...semestre });
+    const semestre = (statut === 'completed' || statut === 'failed') && !entree?.semestre ? { semestre: semestreDe(new Date()) } : {};
+    // Une dispense n'a pas de note ; repasser une UE ajournée repart d'une page blanche côté note.
+    const note = statut === 'exempted' || (entree?.statut === 'failed' && statut !== 'failed') ? { note: null } : {};
+    majUE(ue(code), { statut, ...semestre, ...note });
   }, [etat.progression, majUE, ue]);
 
   // ------------------------------------------------------------------ gamification

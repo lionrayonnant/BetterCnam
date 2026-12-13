@@ -1,4 +1,4 @@
-import type { EntreeProgression, Evenement, UE } from '../types';
+import { estStatutValide, type EntreeProgression, type Evenement, type UE } from '../types';
 import { groupesComplets, type EvaluationDiplome } from './arbre';
 
 // --------------------------------------------------------------------------- XP
@@ -34,7 +34,7 @@ export function calculerXP(
   let xpUes = 0;
   let commencees = 0;
   for (const e of Object.values(progression)) {
-    if (e.statut === 'completed') xpUes += xpUE(ues[e.code]?.ects, e.note);
+    if (estStatutValide(e.statut)) xpUes += xpUE(ues[e.code]?.ects, e.statut === 'completed' ? e.note : undefined);
     if (e.statut === 'completed' || e.statut === 'in_progress') commencees += XP_UE_COMMENCEE;
   }
   const groupes = evaluations.reduce((s, ev) => s + groupesComplets(ev).length * XP_GROUPE_COMPLET, 0);
@@ -139,7 +139,7 @@ export interface Badge {
   avancement: (ctx: ContexteBadges) => [number, number];
 }
 
-const terminees = (ctx: ContexteBadges) => Object.values(ctx.progression).filter(e => e.statut === 'completed');
+const terminees = (ctx: ContexteBadges) => Object.values(ctx.progression).filter(e => estStatutValide(e.statut));
 const notes = (ctx: ContexteBadges) => terminees(ctx).map(e => e.note).filter((n): n is number => typeof n === 'number');
 const ectsValides = (ctx: ContexteBadges) => terminees(ctx).reduce((s, e) => s + (ctx.ues[e.code]?.ects ?? 0), 0);
 const seuilEcts = (objectif: number) => (ctx: ContexteBadges): [number, number] => [Math.min(ectsValides(ctx), objectif), objectif];

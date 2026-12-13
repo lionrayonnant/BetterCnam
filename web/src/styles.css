@@ -268,6 +268,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .puce--validee { background: var(--vert-doux); color: var(--vert); }
 .puce--en_cours { background: var(--bleu-doux); color: var(--bleu); }
 .puce--planifiee { background: var(--ambre-doux); color: var(--ambre); }
+.puce--ajournee { background: var(--rouge-doux); color: var(--rouge); }
 .puce--verrouillee { background: var(--gris-doux); color: var(--texte-3); }
 .code-ue { font-family: var(--mono); font-weight: 600; font-size: 0.82rem; color: var(--encre); }
 
@@ -285,6 +286,9 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .segmente button[aria-pressed='true'][data-statut='to_do'] { color: var(--ambre); }
 .segmente button[aria-pressed='true'][data-statut='in_progress'] { color: var(--bleu); }
 .segmente button[aria-pressed='true'][data-statut='completed'] { color: var(--vert); }
+.segmente button[aria-pressed='true'][data-statut='exempted'] { color: var(--vert); }
+.segmente button[aria-pressed='true'][data-statut='failed'] { color: var(--rouge); }
+.segmente--etendu { flex-wrap: wrap; }
 
 /* --------------------------------------------------------------- barres de progression */
 
@@ -301,6 +305,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .legende i[data-etat='validee'] { background: var(--vert-doux); border-color: var(--vert); }
 .legende i[data-etat='en_cours'] { background: var(--bleu-doux); border-color: var(--bleu); }
 .legende i[data-etat='planifiee'] { border-color: var(--ambre); border-style: dashed; }
+.legende i[data-etat='ajournee'] { background: var(--rouge-doux); border-color: var(--rouge); }
 .legende i[data-etat='verrouillee'] { background: var(--gris-doux); border-style: dotted; border-color: var(--texte-3); }
 .legende i.barre-encours { width: 22px; height: 6px; border: none; background: repeating-linear-gradient(-45deg, var(--bleu), var(--bleu) 3px, transparent 3px, transparent 6px); }
 .legende i.barre-valide { width: 22px; height: 6px; border: none; background: var(--vert); }
@@ -321,6 +326,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .pastille-statut[data-etat='validee'] { background: var(--vert); border-color: var(--vert); }
 .pastille-statut[data-etat='en_cours'] { background: var(--bleu); border-color: var(--bleu); }
 .pastille-statut[data-etat='planifiee'] { border-color: var(--ambre); background: var(--ambre-doux); }
+.pastille-statut[data-etat='ajournee'] { background: var(--rouge-doux); border-color: var(--rouge); }
 .pastille-statut[data-etat='verrouillee'] { border-style: dotted; border-color: var(--texte-3); }
 /* Liste étroite (carte du tableau de bord, mobile) : le sélecteur passe sous l'intitulé. */
 @container (max-width: 560px) {
@@ -473,6 +479,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .noeud[data-etat='en_cours'] .noeud__symbole { color: var(--bleu); }
 .noeud[data-etat='planifiee'] { border-color: var(--ambre); border-style: dashed; }
 .noeud[data-etat='planifiee'] .noeud__symbole { color: var(--ambre); }
+.noeud[data-etat='ajournee'] { background: var(--rouge-doux); border-color: var(--rouge); }
+.noeud[data-etat='ajournee'] .noeud__symbole { color: var(--rouge); }
 .noeud[data-etat='verrouillee'] { background: var(--gris-doux); border-style: dotted; border-color: var(--texte-3); }
 .noeud[data-etat='verrouillee'] .noeud__nom, .noeud[data-etat='verrouillee'] .code-ue { color: var(--texte-3); }
 

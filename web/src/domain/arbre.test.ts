@@ -31,6 +31,14 @@ describe('etatNoeud', () => {
     expect(etatNoeud(c, 'NFA003')).toBe('planifiee');
     expect(etatNoeud(c, 'MVA003')).toBe('disponible');
   });
+  it('dispensée vaut validée, ajournée ne valide pas', () => {
+    expect(etatNoeud(ctx({ NFA031: 'exempted' }), 'NFA031')).toBe('validee');
+    expect(etatNoeud(ctx({ NFA031: 'exempted' }), 'NFA032')).toBe('disponible');
+    expect(etatNoeud(ctx({ NFA031: 'failed' }), 'NFA031')).toBe('ajournee');
+    expect(etatNoeud(ctx({ NFA031: 'failed' }), 'NFA032')).toBe('verrouillee');
+    const ev = evaluerDiplome(ctx({ NFA031: 'exempted', NFA032: 'failed' }), diplome);
+    expect(ev.valides).toBe(ues.NFA031.ects);
+  });
 });
 
 describe('evaluerDiplome', () => {

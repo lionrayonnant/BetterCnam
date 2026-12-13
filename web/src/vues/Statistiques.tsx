@@ -1,6 +1,7 @@
 import { useApp } from '../contexte';
 import { calculerStatistiquesNotes, moyennePonderee } from '../domain/stats';
 import { ordreSemestre } from '../domain/semestres';
+import { estStatutValide } from '../types';
 
 const TRANCHES: [string, number, number, string][] = [
   ['< 10', 0, 10, 'var(--rouge)'],
@@ -35,7 +36,7 @@ const Statistiques: React.FC = () => {
 
   const parSemestre = new Map<string, { ects: number; notes: number[] }>();
   for (const e of entrees) {
-    if (e.statut !== 'completed') continue;
+    if (!estStatutValide(e.statut)) continue;
     const s = e.semestre || 'Non daté';
     const acc = parSemestre.get(s) ?? { ects: 0, notes: [] };
     acc.ects += ue(e.code).ects ?? 0;

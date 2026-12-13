@@ -3,7 +3,7 @@ import { useApp } from '../contexte';
 import { chargerDetails } from '../store';
 import { listeSemestres } from '../domain/semestres';
 import { libellePrerequis, prerequisCites, prerequisManquants } from '../domain/arbre';
-import type { DetailsUE } from '../types';
+import { estStatutValide, type DetailsUE } from '../types';
 import Icone from './Icone';
 import { LigneUE, PuceEcts, SelecteurStatut } from './communs';
 
@@ -37,6 +37,9 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const manquants = prerequisManquants(ctx, code);
   const diplomes = (u.diplomes ?? []).map(d => catalogue.diplomes[d]).filter(Boolean);
   const vises = new Set(etat.profil.diplomes ?? []);
+  const ajournements = etat.evenements
+    .filter(e => e.type === 'statut' && e.code === code && e.donnees.vers === 'failed')
+    .map(e => e.creeLe);
   const maj = (champs: Parameters<typeof donnees.majUE>[1]) => donnees.majUE(u, champs);
 
   return (
@@ -56,8 +59,8 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
               <Icone nom="fermer" />
             </button>
           </div>
-          <SelecteurStatut code={code} />
-          {manquants.length > 0 && statut !== 'completed' && (
+          <SelecteurStatut code={code} etendu />
+          {manquants.length > 0 && !estStatutValide(statut) && (
             <p className="alerte-prerequis">
               <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.map(libellePrerequis).join(', ')}
             </p>
@@ -67,7 +70,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
         <div className="panneau__corps">
           {statut !== 'not_selected' && (
             <section className="ligne-champs">
-              {statut === 'completed' && (
+              {(statut === 'completed' || statut === 'failed') && (
                 <div>
                   <label className="etiquette" htmlFor="fiche-note">Note /20</label>
                   <input
@@ -90,6 +93,14 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
                 </select>
               </div>
             </section>
+          )}
+
+          {ajournements.length > 0 && (
+            <p className="discret">
+              ↻ Ajournée {ajournements.length === 1 ? 'une fois' : `${ajournements.length} fois`}
+              {' '}({ajournements.map(d => new Date(d).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })).join(', ')})
+              {statut === 'failed' && ' · passez-la en « À faire » pour la replanifier'}
+            </p>
           )}
 
           {statut !== 'not_selected' && (

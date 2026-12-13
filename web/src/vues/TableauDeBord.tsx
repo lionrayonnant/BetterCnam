@@ -2,7 +2,7 @@ import { useApp, lienVue } from '../contexte';
 import { prochainesUEs } from '../domain/arbre';
 import { moyennePonderee } from '../domain/stats';
 import { BarreProgression, formaterDate, LigneUE } from '../components/communs';
-import type { Evenement } from '../types';
+import { estStatutValide, type Evenement } from '../types';
 import { BADGES } from '../domain/gamification';
 import { semestreDe } from '../domain/semestres';
 
@@ -11,19 +11,21 @@ const LIBELLE_STATUT: Record<string, string> = {
   to_do: 'ajoutée à faire',
   in_progress: 'commencée',
   completed: 'validée',
+  failed: 'ajournée',
+  exempted: 'dispensée',
 };
 
 const ICONE_EVENEMENT = (e: Evenement): string => {
   if (e.type === 'badge') return '🏅';
   if (e.type === 'import') return '📥';
   if (e.type === 'note') return '📝';
-  return ({ completed: '✅', in_progress: '📖', to_do: '📌', not_selected: '➖' } as Record<string, string>)[String(e.donnees.vers)] ?? '•';
+  return ({ completed: '✅', exempted: '✅', failed: '↻', in_progress: '📖', to_do: '📌', not_selected: '➖' } as Record<string, string>)[String(e.donnees.vers)] ?? '•';
 };
 
 const TableauDeBord: React.FC = () => {
   const { etat, ctx, evaluations, ue, ouvrirFiche } = useApp();
   const entrees = Object.values(etat.progression);
-  const validees = entrees.filter(e => e.statut === 'completed');
+  const validees = entrees.filter(e => estStatutValide(e.statut));
   const enCours = entrees.filter(e => e.statut === 'in_progress');
   const ectsValides = validees.reduce((s, e) => s + (ue(e.code).ects ?? 0), 0);
   const moyenne = moyennePonderee(entrees, c => ue(c).ects);

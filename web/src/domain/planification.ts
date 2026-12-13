@@ -1,4 +1,4 @@
-import type { EntreeProgression, GroupeProgramme, Offre, PreferencesPlanification } from '../types';
+import { estStatutValide, type EntreeProgression, type GroupeProgramme, type Offre, type PreferencesPlanification } from '../types';
 import { estValidee, ectsUE, libellePrerequis, prerequisCites, prerequisManquants, type Contexte, type EvaluationDiplome, type EvaluationGroupe } from './arbre';
 import { ordreSemestre, semestreDe } from './semestres';
 
@@ -85,7 +85,8 @@ const plafond = (c: ContextePlan) => c.prefs.ectsMax || ECTS_MAX_DEFAUT;
 
 /** Semestre auquel une UE suivie est rattachée dans le plan (les UE en cours sans semestre vont au semestre courant). */
 export function semestrePlanifie(c: ContextePlan, e: EntreeProgression): string | null {
-  if (e.statut === 'not_selected') return null;
+  // Une tentative ajournée appartient au passé : l'UE est à replanifier (statut « à faire »).
+  if (e.statut === 'not_selected' || e.statut === 'failed') return null;
   if (e.semestre) return e.semestre;
   return e.statut === 'in_progress' ? courant(c) : null;
 }
@@ -118,7 +119,7 @@ export interface Alerte {
 export function affectationsActuelles(c: ContextePlan): Record<string, string> {
   const r: Record<string, string> = {};
   for (const e of Object.values(c.progression)) {
-    if (e.statut === 'completed') continue;
+    if (estStatutValide(e.statut)) continue;
     const s = semestrePlanifie(c, e);
     if (s) r[e.code] = s;
   }

@@ -9,6 +9,7 @@ const SYMBOLE: Record<EtatNoeud, string> = {
   validee: '✓',
   en_cours: '◐',
   planifiee: '•',
+  ajournee: '↻',
   disponible: '',
   verrouillee: '🔒',
 };
@@ -243,6 +244,7 @@ const Arbre: React.FC = () => {
               <span><i data-etat="validee" />Validée</span>
               <span><i data-etat="en_cours" />En cours</span>
               <span><i data-etat="planifiee" />À faire</span>
+              <span><i data-etat="ajournee" />Ajournée</span>
               <span><i />Disponible</span>
               <span><i data-etat="verrouillee" />Prérequis manquants</span>
             </div>
