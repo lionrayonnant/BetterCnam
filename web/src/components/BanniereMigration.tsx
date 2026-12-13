@@ -20,15 +20,15 @@ const BanniereMigration: React.FC<{ importer: (donnees: unknown) => Promise<{ ue
   };
 
   return (
-    <div className="message banniere-migration">
+    <div className="message message--info">
       <p>
         Ce navigateur contient une progression de l'ancienne version de BetterCnam ({nombre} UE suivies).
         Voulez-vous l'envoyer sur le serveur pour la retrouver sur tous vos appareils ?
       </p>
-      {erreur && <p className="error">{erreur}</p>}
+      {erreur && <p className="message message--erreur">{erreur}</p>}
       <div className="actions">
-        <button className="btn-import" onClick={migrer}>Importer sur le serveur</button>
-        <button className="btn-reset" onClick={() => { archiverAnciennesDonnees(); setAnciennes(null); }}>Ignorer</button>
+        <button className="bouton bouton--principal" onClick={migrer}>Importer sur le serveur</button>
+        <button className="bouton" onClick={() => { archiverAnciennesDonnees(); setAnciennes(null); }}>Ignorer</button>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@
 // Le catalogue est découpé pour alléger le chargement initial :
 //   ues.json          index des UE (champs courts)
 //   ues-details.json  textes longs (prérequis, objectifs, compétences), chargés à la demande
+//   offres.json       ouvertures des UE (centre, semestre, modalités), pour le planificateur
 //   diplomes.json     programmes des diplômes
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -36,13 +37,15 @@ if (!ues || Object.keys(ues).length < 100) throw new Error('Catalogue des UE vid
 
 const index = {};
 const details = {};
+const offres = {};
 for (const [code, ue] of Object.entries(ues)) {
   const court = {};
   const long = {};
   for (const [cle, valeur] of Object.entries(ue)) {
     const vide = valeur === null || valeur === '' || (Array.isArray(valeur) && valeur.length === 0);
     if (vide) continue;
-    (CHAMPS_DETAILS.includes(cle) ? long : court)[cle] = valeur;
+    if (cle === 'offres') offres[code] = valeur;
+    else (CHAMPS_DETAILS.includes(cle) ? long : court)[cle] = valeur;
   }
   index[code] = court;
   if (Object.keys(long).length) details[code] = long;
@@ -56,5 +59,6 @@ const ecrire = async (nom, contenu) => {
 };
 await ecrire('ues.json', { generatedAt, ues: index });
 await ecrire('ues-details.json', { generatedAt, ues: details });
+await ecrire('offres.json', { generatedAt, offres });
 await ecrire('diplomes.json', { generatedAt, diplomes });
 console.log(`${Object.keys(index).length} UE, ${Object.keys(diplomes).length} diplômes (catalogue du ${generatedAt})`);

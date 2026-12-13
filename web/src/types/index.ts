@@ -15,6 +15,14 @@ export interface UE {
   url?: string;
 }
 
+/** Ouverture d'une UE dans un centre (data/offres.json). */
+export interface Offre {
+  centre: string;
+  /** S1S2 : ouverte chaque semestre ; annuel : sur toute l'année universitaire (de septembre à juin). */
+  periode: 'S1' | 'S2' | 'S1S2' | 'annuel';
+  modalites: string[];
+}
+
 /** Textes longs d'une UE, chargés à la demande (data/ues-details.json). */
 export interface DetailsUE {
   prerequis?: string;
@@ -59,9 +67,6 @@ export interface EntreeProgression {
   majLe?: string;
 }
 
-/** @deprecated nom historique, conservé pour les composants existants */
-export type UESelectionnee = EntreeProgression;
-
 export interface Evenement {
   id: number;
   type: 'statut' | 'note' | 'badge' | 'import' | string;
@@ -76,7 +81,17 @@ export interface Profil {
   /** Parcours choisi pour chaque segment à alternatives : { diplome: { "annee/segment": indexAlternative } } */
   parcours?: Record<string, Record<string, number>>;
   theme?: 'auto' | 'clair' | 'sombre';
+  planification?: PreferencesPlanification;
   [cle: string]: unknown;
+}
+
+export interface PreferencesPlanification {
+  /** Centre d'inscription (ex. « Paris »). Vide : tous les centres. */
+  centre?: string;
+  /** Plafond d'ECTS par semestre. */
+  ectsMax?: number;
+  /** Ne considérer que les formations à distance. */
+  distanceSeulement?: boolean;
 }
 
 export interface Etat {
@@ -84,20 +99,6 @@ export interface Etat {
   profil: Profil;
   badges: Record<string, string>;
   evenements: Evenement[];
-}
-
-export interface Progression {
-  totalUEs: number;
-  uesTerminees: number;
-  uesEnCours: number;
-  uesNonCommencees: number;
-  pourcentageTermine: number;
-}
-
-export interface Filtres {
-  statut: 'tous' | Statut;
-  recherche: string;
-  afficherSelectionnees: boolean;
 }
 
 export interface StatistiquesNotes {
@@ -108,5 +109,3 @@ export interface StatistiquesNotes {
   nombreNotes: number;
   repartition: Record<string, number>;
 }
-
-export type Onglet = 'avancement' | 'statistiques' | 'donnees';
