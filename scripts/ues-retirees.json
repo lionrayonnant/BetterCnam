@@ -1,0 +1,726 @@
+{
+ "ACL102": {
+  "nom": "La gestion thématique des collectivités locales",
+  "vueLe": "2025-06-29"
+ },
+ "ACL103": {
+  "nom": "L'Europe des territoires",
+  "vueLe": "2025-06-29"
+ },
+ "ACL105": {
+  "nom": "Les fondamentaux du droit public appliqué",
+  "vueLe": "2025-06-29"
+ },
+ "AER117": {
+  "nom": "Aéroélasticité",
+  "vueLe": "2025-06-29"
+ },
+ "AER210": {
+  "nom": "Systèmes de navigation pour l'aéronautique et le spatial",
+  "vueLe": "2025-06-29"
+ },
+ "AER211": {
+  "nom": "Simulation numérique en aérodynamique instationnaire",
+  "vueLe": "2025-06-29"
+ },
+ "AER214": {
+  "nom": "Aérodynamique de l'hélice et applications",
+  "vueLe": "2025-06-29"
+ },
+ "AST108": {
+  "nom": "Socio-économie du marché du travail",
+  "vueLe": "2025-06-29"
+ },
+ "AVT206": {
+  "nom": "Méthodes quantitatives et SIG",
+  "vueLe": "2025-06-29"
+ },
+ "BAN201": {
+  "nom": "Economie des activités et produits bancaires",
+  "vueLe": "2025-06-29"
+ },
+ "BAN210": {
+  "nom": "Investissements financiers et alternatifs",
+  "vueLe": "2025-06-29"
+ },
+ "BAN211": {
+  "nom": "Ingénierie patrimoniale",
+  "vueLe": "2025-06-29"
+ },
+ "BCP001": {
+  "nom": "Outils pour la physique",
+  "vueLe": "2025-06-29"
+ },
+ "BCP003": {
+  "nom": "Géologie des océans + TED001 Enjeux des transitions écologiques",
+  "vueLe": "2025-06-29"
+ },
+ "BCP005": {
+  "nom": "Océanographie dynamique",
+  "vueLe": "2025-06-29"
+ },
+ "BCP006": {
+  "nom": "Positionnement",
+  "vueLe": "2025-06-29"
+ },
+ "BCP007": {
+  "nom": "Géophysique marine appliquée",
+  "vueLe": "2025-06-29"
+ },
+ "BCP008": {
+  "nom": "Dynamique des océans",
+  "vueLe": "2025-06-29"
+ },
+ "BCP009": {
+  "nom": "Géologie économique  - Aménagement du littoral",
+  "vueLe": "2025-06-29"
+ },
+ "BTP015": {
+  "nom": "Outils BIM pour le modeleur béton armé",
+  "vueLe": "2025-06-29"
+ },
+ "BTP016": {
+  "nom": "Outils BIM pour le modeleur construction métallique",
+  "vueLe": "2025-06-29"
+ },
+ "BTP017": {
+  "nom": "Fluides du bâtiment",
+  "vueLe": "2025-06-29"
+ },
+ "BTP018": {
+  "nom": "Outils BIM pour modeleur fluides du bâtiment",
+  "vueLe": "2025-06-29"
+ },
+ "BTP019": {
+  "nom": "Travaux Pratiques de géotechnique",
+  "vueLe": "2025-06-29"
+ },
+ "BTP020": {
+  "nom": "Géologie",
+  "vueLe": "2025-06-29"
+ },
+ "BTP158": {
+  "nom": "Dynamique des sols, génie parasismique",
+  "vueLe": "2025-06-29"
+ },
+ "BTP161": {
+  "nom": "Outils numériques pour le dimensionnement des structures béton armé",
+  "vueLe": "2025-06-29"
+ },
+ "BTP162": {
+  "nom": "Outils numériques pour le dimensionnement des structures métalliques",
+  "vueLe": "2025-06-29"
+ },
+ "BTP163": {
+  "nom": "Outils numériques pour le dimensionnement des structures bois",
+  "vueLe": "2025-06-29"
+ },
+ "BTP203": {
+  "nom": "Projet de travaux publics",
+  "vueLe": "2025-06-29"
+ },
+ "BTP300": {
+  "nom": "Management de projet BIM & jumeaux numériques pour la maîtrise d'ouvrage",
+  "vueLe": "2025-06-29"
+ },
+ "CCE120": {
+  "nom": "Histoire des politiques culturelles et institutions culturelles",
+  "vueLe": "2025-06-29"
+ },
+ "CCE123": {
+  "nom": "Industries culturelles et créatives, modèles économiques et régulations",
+  "vueLe": "2025-06-29"
+ },
+ "CCE131": {
+  "nom": "Communication sociale responsable, projet, participation : dynamique de groupe et changement dans les organisations",
+  "vueLe": "2025-06-29"
+ },
+ "CCE132": {
+  "nom": "Outils numériques pour le partage et la documentation",
+  "vueLe": "2025-06-29"
+ },
+ "CCE134": {
+  "nom": "Etude de cas sectorielle dans un domaine : santé, culture, sport, distribution, territoires, associations, industrie, numérique, etc.",
+  "vueLe": "2025-06-29"
+ },
+ "CCE135": {
+  "nom": "Introduction aux méthodes d'enquêtes scientifiques et humanités numériques",
+  "vueLe": "2025-06-29"
+ },
+ "CCE214": {
+  "nom": "Démarches créatives de preuve de concept et de maquettage pour l'UX design et le design de service",
+  "vueLe": "2025-06-29"
+ },
+ "CCE221": {
+  "nom": "Stratégies de marque et marketing de l'innovation",
+  "vueLe": "2025-06-29"
+ },
+ "CCH201": {
+  "nom": "Conduite de dispositifs de médiation singulière (la formation de coach professionnel au Cnam)",
+  "vueLe": "2025-06-29"
+ },
+ "CCH202": {
+  "nom": "Approfondissement des pratiques de médiation singulière",
+  "vueLe": "2025-06-29"
+ },
+ "CRM217": {
+  "nom": "Renseignement économique",
+  "vueLe": "2025-06-29"
+ },
+ "CRM219": {
+  "nom": "Cryptographie",
+  "vueLe": "2025-06-29"
+ },
+ "CRM223": {
+  "nom": "Pratiques cliniques - méthodologie",
+  "vueLe": "2025-06-29"
+ },
+ "CSC105": {
+  "nom": "Analyse et contrôle numériques du signal temporel",
+  "vueLe": "2025-06-29"
+ },
+ "CSC108": {
+  "nom": "Analyse numérique des équations aux dérivées partielles (I)",
+  "vueLe": "2025-06-29"
+ },
+ "CSC110": {
+  "nom": "Traitement numérique des images",
+  "vueLe": "2025-06-29"
+ },
+ "CSC112": {
+  "nom": "Analyse numérique matricielle et optimisation : théorie et application",
+  "vueLe": "2025-06-29"
+ },
+ "CSC214": {
+  "nom": "Calcul scientifique pour la robotique",
+  "vueLe": "2025-06-29"
+ },
+ "CSC215": {
+  "nom": "Outils mathématiques et numériques pour l'analyse numérique et la programmation des GPU",
+  "vueLe": "2025-06-29"
+ },
+ "CSC218": {
+  "nom": "Stochastic control",
+  "vueLe": "2025-06-29"
+ },
+ "DRE003": {
+  "nom": "Politique économique et sociale en France",
+  "vueLe": "2025-06-29"
+ },
+ "DRM207": {
+  "nom": "Economie et politiques de l'habitat",
+  "vueLe": "2025-06-29"
+ },
+ "DRN201": {
+  "nom": "Introduction au droit et à l'économie de l'énergie",
+  "vueLe": "2025-06-29"
+ },
+ "DRN202": {
+  "nom": "Les systèmes électrique et gazier",
+  "vueLe": "2025-06-29"
+ },
+ "DRN208": {
+  "nom": "Droit de la consommation et des biens meubles négociables",
+  "vueLe": "2025-06-29"
+ },
+ "DRN211": {
+  "nom": "Droit des aides d'État",
+  "vueLe": "2025-06-29"
+ },
+ "DSN201": {
+  "nom": "Pratiques de recherche en design, art et création",
+  "vueLe": "2025-06-29"
+ },
+ "DSN202": {
+  "nom": "Pratiques réflexives en design, art et création",
+  "vueLe": "2025-06-29"
+ },
+ "DTN104": {
+  "nom": "Droit du numérique",
+  "vueLe": "2025-06-29"
+ },
+ "EEP003": {
+  "nom": "Analyse des systèmes éco-électriques",
+  "vueLe": "2025-06-29"
+ },
+ "EEP201": {
+  "nom": "Commande des moteurs électriques : AC DRIVES",
+  "vueLe": "2025-06-29"
+ },
+ "EGS117": {
+  "nom": "Marketing et communication externe appliqués aux établissements thermaux",
+  "vueLe": "2025-06-29"
+ },
+ "EGS209": {
+  "nom": "Big data et fouille de données en santé",
+  "vueLe": "2025-06-29"
+ },
+ "EGS234": {
+  "nom": "Méthodes d'évaluation d'impact des politiques publiques appliquées à la santé",
+  "vueLe": "2025-06-29"
+ },
+ "EGS240": {
+  "nom": "Droit du médicament",
+  "vueLe": "2025-06-29"
+ },
+ "EGS241": {
+  "nom": "Responsabilités des établissements et des professionnels de santé",
+  "vueLe": "2025-06-29"
+ },
+ "EGS242": {
+  "nom": "Droit des patients/usagers et des populations vulnérables",
+  "vueLe": "2025-06-29"
+ },
+ "EGS243": {
+  "nom": "Droit de la santé publique et questions de bioéthique",
+  "vueLe": "2025-06-29"
+ },
+ "ELE107": {
+  "nom": "Télécommunications optiques",
+  "vueLe": "2025-06-29"
+ },
+ "ELE219": {
+  "nom": "Conception de circuits numériques complexes",
+  "vueLe": "2025-06-29"
+ },
+ "ENG266": {
+  "nom": "Information et communication pour l'ingénieur - Oral probatoire Aménagement et Environnement",
+  "vueLe": "2025-06-29"
+ },
+ "ENM103": {
+  "nom": "Mobilité verte, Polluants et Gaz à effet de serre",
+  "vueLe": "2025-06-29"
+ },
+ "ENT104": {
+  "nom": "Revue de projets de décarbonation dans l'industrie",
+  "vueLe": "2025-06-29"
+ },
+ "ERG127": {
+  "nom": "Contraintes et ressources au travail : compréhension et transformation",
+  "vueLe": "2025-06-29"
+ },
+ "ERG128": {
+  "nom": "Ergonomie et prévention des risques professionnels",
+  "vueLe": "2025-06-29"
+ },
+ "ESC134": {
+  "nom": "Marketing dans un monde digital",
+  "vueLe": "2025-06-29"
+ },
+ "ESC201": {
+  "nom": "Comportement du consommateur",
+  "vueLe": "2025-06-29"
+ },
+ "ESC202": {
+  "nom": "Stratégie d'entreprise et Marketing stratégique",
+  "vueLe": "2025-06-29"
+ },
+ "GDE204": {
+  "nom": "Développement durable, RSE & Europe",
+  "vueLe": "2025-06-29"
+ },
+ "GEM102": {
+  "nom": "Pollution chimique et impacts",
+  "vueLe": "2025-06-29"
+ },
+ "GEM103": {
+  "nom": "Pollution métallique et impacts",
+  "vueLe": "2025-06-29"
+ },
+ "GEM104": {
+  "nom": "Outils de surveillance et analyses statistiques",
+  "vueLe": "2025-06-29"
+ },
+ "GEM107": {
+  "nom": "Sédimentologie pratique",
+  "vueLe": "2025-06-29"
+ },
+ "GFN009": {
+  "nom": "Economie monétaire et bancaire",
+  "vueLe": "2025-06-29"
+ },
+ "GFN010": {
+  "nom": "Techniques bancaires appliquées au marché des particuliers",
+  "vueLe": "2025-06-29"
+ },
+ "GFN011": {
+  "nom": "Actions bancaires appliquées",
+  "vueLe": "2025-06-29"
+ },
+ "GLG102": {
+  "nom": "Ingénierie de la qualité et du contrat de service : sécurité, performances",
+  "vueLe": "2025-06-29"
+ },
+ "HPC203": {
+  "nom": "Handicap, action publique et territoire",
+  "vueLe": "2025-06-29"
+ },
+ "HSE119": {
+  "nom": "Evaluation des risques liés à l'amiante",
+  "vueLe": "2025-06-29"
+ },
+ "HSE122": {
+  "nom": "Aspects scientifiques, techniques et juridiques de l'évaluation et de la prévention des risques chimiques professionnels",
+  "vueLe": "2025-06-29"
+ },
+ "HSE124": {
+  "nom": "Aspects scientifiques et techniques de l'évaluation et de la prévention des risques environnementaux",
+  "vueLe": "2025-06-29"
+ },
+ "LCT101": {
+  "nom": "Institutions de la République et laïcité",
+  "vueLe": "2025-06-29"
+ },
+ "LTR023": {
+  "nom": "Initiation à l'organisation des transports II",
+  "vueLe": "2025-06-29"
+ },
+ "LTR024": {
+  "nom": "Introduction à la gestion des flux",
+  "vueLe": "2025-06-29"
+ },
+ "LTR202": {
+  "nom": "Economie des transports et transition écologique",
+  "vueLe": "2025-06-29"
+ },
+ "LTR207": {
+  "nom": "Transition écologique du tourisme",
+  "vueLe": "2025-06-29"
+ },
+ "MMC107": {
+  "nom": "Corrosion et Traitements de Surface : corrosion, durabilité, revêtements et traitements des matériaux métalliques",
+  "vueLe": "2025-06-29"
+ },
+ "MMC113": {
+  "nom": "Mise en forme des matériaux métalliques",
+  "vueLe": "2025-06-29"
+ },
+ "MPL106": {
+  "nom": "Matériaux polymères: de la structure aux propriétés",
+  "vueLe": "2025-06-29"
+ },
+ "MTR113": {
+  "nom": "Techniques de mesures appliquées : environnement, énergie, développement durable, sécurité, santé, alimentaire",
+  "vueLe": "2025-06-29"
+ },
+ "MTX113": {
+  "nom": "Matériaux pour l'énergie : batteries, PAC, réservoir hydrogène, photovoltaïque",
+  "vueLe": "2025-06-29"
+ },
+ "MVA210": {
+  "nom": "Algèbre et analyse tensorielles I",
+  "vueLe": "2025-06-29"
+ },
+ "NFE102": {
+  "nom": "Développement d'applications mobiles",
+  "vueLe": "2025-06-29"
+ },
+ "NFE156": {
+  "nom": "Pratiques et Outils de DBA",
+  "vueLe": "2025-06-29"
+ },
+ "NFP135": {
+  "nom": "Valeur d'Accueil et de Reconversion en Informatique 1",
+  "vueLe": "2025-06-29"
+ },
+ "NFP136": {
+  "nom": "Valeur d'Accueil et de Reconversion en Informatique 2",
+  "vueLe": "2025-06-29"
+ },
+ "NTD001": {
+  "nom": "Recherche d'information : méthodes et outils",
+  "vueLe": "2025-06-29"
+ },
+ "PCL001": {
+  "nom": "Préparation Certification en Langue",
+  "vueLe": "2025-06-29"
+ },
+ "PHR022": {
+  "nom": "Eléments de physique 1 : Découverte de l'électricité et des phénomènes corpusculaires",
+  "vueLe": "2025-06-29"
+ },
+ "PHR023": {
+  "nom": "Eléments de physique 2 : Découverte de la mécanique et des phénomènes énergétiques",
+  "vueLe": "2025-06-29"
+ },
+ "PHR101": {
+  "nom": "Principes et outils pour l'analyse et la mesure",
+  "vueLe": "2025-06-29"
+ },
+ "PHR104": {
+  "nom": "Introduction à la physique moderne: physique quantique et relativité",
+  "vueLe": "2025-06-29"
+ },
+ "PRS216": {
+  "nom": "Prospective, management et décision publique",
+  "vueLe": "2025-06-29"
+ },
+ "PRS217": {
+  "nom": "Prospective, innovation et conduite du changement dans les organisations publiques",
+  "vueLe": "2025-06-29"
+ },
+ "PRT110": {
+  "nom": "Mobilités et transitions sur le marché du travail : tendances récentes",
+  "vueLe": "2025-06-29"
+ },
+ "PRT220": {
+  "nom": "Cadres théoriques en orientation et accompagnement professionnel tout au long de la vie",
+  "vueLe": "2025-06-29"
+ },
+ "PRT250": {
+  "nom": "Préparation aux concours de recrutement des psychologues de l'Education nationale",
+  "vueLe": "2025-06-29"
+ },
+ "PRT265": {
+  "nom": "Pratiques des dialogues de conseil en Life Design",
+  "vueLe": "2025-06-29"
+ },
+ "PRT266": {
+  "nom": "Analyse des pratiques de conseil en LD et supervision",
+  "vueLe": "2025-06-29"
+ },
+ "PSY208": {
+  "nom": "Pratique clinique et prise en charge pluridisciplinaire",
+  "vueLe": "2025-06-29"
+ },
+ "PVR102": {
+  "nom": "Productions algues et invertébrés",
+  "vueLe": "2025-06-29"
+ },
+ "PVR106": {
+  "nom": "Ressources halieutiques",
+  "vueLe": "2025-06-29"
+ },
+ "QSA102": {
+  "nom": "Alimentation et Santé",
+  "vueLe": "2025-06-29"
+ },
+ "RSV213": {
+  "nom": "Enjeux et Pratiques en Éducation Populaire",
+  "vueLe": "2025-06-29"
+ },
+ "RSV216": {
+  "nom": "De l'intervention sociale à l'intervention socio-écologique",
+  "vueLe": "2025-06-29"
+ },
+ "SEC103": {
+  "nom": "Droit, enjeux de sécurité, conformité",
+  "vueLe": "2025-06-29"
+ },
+ "SEC105": {
+  "nom": "Contrôle d'accès et Gestion des Identités Numériques",
+  "vueLe": "2025-06-29"
+ },
+ "SEC107": {
+  "nom": "Conception d'architecture de sécurité à partir d'un audit de sécurité",
+  "vueLe": "2025-06-29"
+ },
+ "SEC108": {
+  "nom": "Durcissement et mise en œuvre de mesures de sécurité avancées pour les données, les réseaux et les systèmes (Hardening)",
+  "vueLe": "2025-06-29"
+ },
+ "STA208": {
+  "nom": "Méthodes statistiques pour la régulation",
+  "vueLe": "2025-06-29"
+ },
+ "STA216": {
+  "nom": "Préparation à la certification 'SAS Certified Specialist: Base Programming Using SAS 9.4\"",
+  "vueLe": "2025-06-29"
+ },
+ "STM005": {
+  "nom": "Mathématiques fondamentales et appliquées",
+  "vueLe": "2025-06-29"
+ },
+ "STM006": {
+  "nom": "Physique appliquée",
+  "vueLe": "2025-06-29"
+ },
+ "STM008": {
+  "nom": "Géologie des océans et processus chimiques + TED001 Enjeux des transitions écologiques",
+  "vueLe": "2025-06-29"
+ },
+ "STM009": {
+  "nom": "Océanographie physique",
+  "vueLe": "2025-06-29"
+ },
+ "STM010": {
+  "nom": "Océanographie biologique",
+  "vueLe": "2025-06-29"
+ },
+ "STM013": {
+  "nom": "Techniques séparatives et analyses moléculaires",
+  "vueLe": "2025-06-29"
+ },
+ "STM017": {
+  "nom": "Anatomie - Halieutique - Ethologie",
+  "vueLe": "2025-06-29"
+ },
+ "STM019": {
+  "nom": "Système d'Informations géographiques",
+  "vueLe": "2025-06-29"
+ },
+ "STM020": {
+  "nom": "Droit maritime - Communication - Bureautique",
+  "vueLe": "2025-06-29"
+ },
+ "STM021": {
+  "nom": "Recherche bibliographique",
+  "vueLe": "2025-06-29"
+ },
+ "STM022": {
+  "nom": "Techniques d'échantillonnage environnementaux",
+  "vueLe": "2025-06-29"
+ },
+ "STM023": {
+  "nom": "Techniques d'analyse en laboratoire et sur le terrain et son évaluation",
+  "vueLe": "2025-06-29"
+ },
+ "STM027": {
+  "nom": "Communication-Langues étrangères",
+  "vueLe": "2025-06-29"
+ },
+ "TEC211": {
+  "nom": "Gestion juridique, fiscale et sociale",
+  "vueLe": "2025-06-29"
+ },
+ "TEC213": {
+  "nom": "Management et contrôle de gestion",
+  "vueLe": "2025-06-29"
+ },
+ "TEC215": {
+  "nom": "Management des systèmes d'information",
+  "vueLe": "2025-06-29"
+ },
+ "TEC216": {
+  "nom": "Oral d'économie",
+  "vueLe": "2025-06-29"
+ },
+ "TEC221": {
+  "nom": "Gestion juridique sociale et fiscale",
+  "vueLe": "2025-06-29"
+ },
+ "TEC338": {
+  "nom": "Comprendre et pratiquer l'informatique",
+  "vueLe": "2025-06-29"
+ },
+ "TEC504": {
+  "nom": "Préparation au mémoire S1",
+  "vueLe": "2025-06-29"
+ },
+ "TEC514": {
+  "nom": "Préparation mémoire S2",
+  "vueLe": "2025-06-29"
+ },
+ "TEC524": {
+  "nom": "Mémoire",
+  "vueLe": "2025-06-29"
+ },
+ "TEC602": {
+  "nom": "Préparation à la notice du mémoire",
+  "vueLe": "2025-06-29"
+ },
+ "TEC716": {
+  "nom": "Gestion comptable et financière des collectivités territoriales",
+  "vueLe": "2025-06-29"
+ },
+ "TEC761": {
+  "nom": "Audit des systèmes d'information",
+  "vueLe": "2025-06-29"
+ },
+ "TECA13": {
+  "nom": "Droit social S1",
+  "vueLe": "2025-06-29"
+ },
+ "TECA18": {
+  "nom": "Systèmes d'information et de gestion S1",
+  "vueLe": "2025-06-29"
+ },
+ "TECA22": {
+  "nom": "Anglais des affaires S1",
+  "vueLe": "2025-06-29"
+ },
+ "TECA24": {
+  "nom": "Anglais LP1 S1",
+  "vueLe": "2025-06-29"
+ },
+ "TECA26": {
+  "nom": "Anglais LP2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB11": {
+  "nom": "Fondamentaux du droit S2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB13": {
+  "nom": "Droit social S2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB18": {
+  "nom": "Systèmes d'information et de gestion S2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB22": {
+  "nom": "Anglais des affaires S2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB24": {
+  "nom": "Anglais LP1 S2",
+  "vueLe": "2025-06-29"
+ },
+ "TECB26": {
+  "nom": "Anglais LP2",
+  "vueLe": "2025-06-29"
+ },
+ "TOF102": {
+  "nom": "Approches psychologiques dans le champ de l'orientation, de l'insertion et de la formation",
+  "vueLe": "2025-06-29"
+ },
+ "TOF104": {
+  "nom": "Outils et pratiques de gestion des mobilités professionnelles",
+  "vueLe": "2025-06-29"
+ },
+ "TOF105": {
+  "nom": "Accueil, information et orientation des actifs dans la construction et la gestion de leurs parcours professionnels",
+  "vueLe": "2025-06-29"
+ },
+ "TOF107": {
+  "nom": "Outils méthodologiques et pratiques de l'entretien de conseil en évolution professionnelle",
+  "vueLe": "2025-06-29"
+ },
+ "TRS123": {
+  "nom": "Genèse et structuration du concept de diversité et approche juridique de la diversité par la prévention des discriminations",
+  "vueLe": "2025-06-29"
+ },
+ "TRS125": {
+  "nom": "Approche Anthropologique et psychologique de l'interculturalité",
+  "vueLe": "2025-06-29"
+ },
+ "UEAE1D": {
+  "nom": "La règlementation aéronautique (UE2-b)",
+  "vueLe": "2025-06-29"
+ },
+ "UEV010": {
+  "nom": "Géographie urbaine",
+  "vueLe": "2025-06-29"
+ },
+ "UEV104": {
+  "nom": "Initiation au SIG (mapinfo)",
+  "vueLe": "2025-06-29"
+ },
+ "UEV109": {
+  "nom": "Initiation au développement local",
+  "vueLe": "2025-06-29"
+ },
+ "UEV124": {
+  "nom": "Urbanisme et population",
+  "vueLe": "2025-06-29"
+ },
+ "UEV242": {
+  "nom": "Gestion réglementaire, technologies et traitements de données pour l'Open Data",
+  "vueLe": "2025-06-29"
+ },
+ "UTC304": {
+  "nom": "Robotique générale : domaines et thématiques",
+  "vueLe": "2025-06-29"
+ }
+}

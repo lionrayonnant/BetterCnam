@@ -17,7 +17,20 @@ export interface UE {
   prerequisGroupes?: string[][];
   diplomes?: string[];
   incomplet?: boolean;
+  /** UE retirée du catalogue Cnam, conservée pour le suivi (vueLe : dernier catalogue qui la contenait). */
+  retiree?: boolean;
+  vueLe?: string | null;
+  /** UE ajoutée par l'utilisateur (profil.uesPerso). */
+  perso?: boolean;
   url?: string;
+}
+
+/** UE définie par l'utilisateur : absente du catalogue, ou dont il complète les informations. */
+export interface UEPerso {
+  code: string;
+  nom: string;
+  ects?: number;
+  departement?: string;
 }
 
 /** Ouverture d'une UE dans un centre (data/offres.json). */
@@ -91,6 +104,8 @@ export interface Profil {
   catalogueVuLe?: string;
   /** « complete » affiche XP, niveaux et badges ; absent ou « discrete » : masqués (par défaut). */
   gamification?: 'complete' | 'discrete';
+  /** UE personnalisées, par code. */
+  uesPerso?: Record<string, UEPerso>;
   [cle: string]: unknown;
 }
 

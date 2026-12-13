@@ -33,6 +33,15 @@ describe('diffCatalogue', () => {
     assert.equal(d.au, '2026-12-01');
   });
 
+  it('traite les UE conservées comme retirées comme absentes', () => {
+    const avant = base();
+    avant.ues.SEC105 = { nom: 'Ancienne', retiree: true };
+    const apres = { ...base(), generatedAt: '2026-12-01', ues: { ...base().ues, SEC105: { nom: 'Ancienne', retiree: true } } };
+    apres.ues.RSX101 = { nom: 'Réseaux', retiree: true };
+    const d = diffCatalogue(avant, apres);
+    assert.deepEqual(d.ues, { RSX101: { retiree: true } });
+  });
+
   it("garde un historique borné, sans doublon", () => {
     let h = [];
     for (let i = 1; i <= 14; i++) h = ajouterHistorique(h, { au: String(i) });
