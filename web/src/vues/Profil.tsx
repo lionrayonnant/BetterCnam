@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { useApp } from '../contexte';
+import { lienVue, useApp } from '../contexte';
 import {
   BADGES, seuilNiveau, titreNiveau, XP_ANNEE_COMPLETE, XP_DIPLOME_COMPLET, XP_GROUPE_COMPLET, XP_PAR_ECTS, XP_UE_COMMENCEE,
 } from '../domain/gamification';
 import { BarreProgression } from '../components/communs';
 
 const Profil: React.FC = () => {
-  const { etat, catalogue, evaluations, xp, niveau, serie } = useApp();
+  const { etat, catalogue, evaluations, xp, niveau, serie, jeu } = useApp();
   const ctxBadges = useMemo(() => ({
     progression: etat.progression,
     ues: catalogue.ues,
@@ -14,6 +14,16 @@ const Profil: React.FC = () => {
     evaluations,
     diplomesVises: etat.profil.diplomes ?? [],
   }), [etat, catalogue.ues, evaluations]);
+
+  if (!jeu) {
+    return (
+      <div className="carte vide">
+        <span className="icone">🎯</span>
+        La gamification est en mode discret.
+        <div><a className="bouton" href={lienVue('reglages')}>Changer dans les réglages</a></div>
+      </div>
+    );
+  }
 
   const obtenus = BADGES.filter(b => etat.badges[b.id]);
   const prochainTitre = [5, 8, 11, 15, 20, 25, 30].find(n => n > niveau.niveau);

@@ -149,7 +149,7 @@ const App: React.FC = () => {
   return (
     <FournisseurApp catalogue={catalogue} donnees={donnees} etat={etat}>
       <div className="coquille">
-        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau />
+        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau={etat.profil.gamification !== 'discrete'} />
         <main className="principal">
           {erreur && (
             <div className="message message--erreur">

@@ -24,14 +24,14 @@ const ICONE_EVENEMENT = (e: Evenement): string => {
 };
 
 const TableauDeBord: React.FC = () => {
-  const { etat, ctx, evaluations, ue, ouvrirFiche } = useApp();
+  const { etat, ctx, evaluations, ue, ouvrirFiche, jeu } = useApp();
   const entrees = Object.values(etat.progression);
   const validees = entrees.filter(e => estStatutValide(e.statut));
   const enCours = entrees.filter(e => e.statut === 'in_progress');
   const ectsValides = validees.reduce((s, e) => s + (ue(e.code).ects ?? 0), 0);
   const moyenne = moyennePonderee(entrees, c => ue(c).ects);
   const prochaines = [...new Set(evaluations.flatMap(ev => prochainesUEs(ctx, ev, 6)))].slice(0, 6);
-  const activite = etat.evenements.slice(-8).reverse();
+  const activite = etat.evenements.filter(e => jeu || e.type !== 'badge').slice(-8).reverse();
 
   const semestre = semestreDe(new Date());
   const sousTitre = enCours.length > 0

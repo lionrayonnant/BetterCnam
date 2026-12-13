@@ -50,6 +50,8 @@ export interface ValeurApp {
   ouvrirFiche: (code: string) => void;
   fermerFiche: () => void;
   majStatut: (code: string, statut: Statut) => void;
+  /** Faux en mode discret : XP, niveaux et badges masqués (ils restent calculés). */
+  jeu: boolean;
   xp: DetailXP;
   niveau: Niveau;
   serie: { actuelle: number; record: number };
@@ -108,14 +110,16 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
   const xp = useMemo(() => calculerXP(etat.progression, catalogue.ues, evaluations), [etat.progression, catalogue.ues, evaluations]);
   const niveau = useMemo(() => niveauPourXP(xp.total), [xp.total]);
   const serie = useMemo(() => serieSemaines(etat.evenements), [etat.evenements]);
+  const jeu = etat.profil.gamification !== 'discrete';
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const compteur = useRef(0);
 
   const notifier = useCallback((n: Omit<Notification, 'id'>) => {
+    if (!jeu) return;
     const id = ++compteur.current;
     setNotifications(l => [...l.slice(-2), { ...n, id }]);
     setTimeout(() => setNotifications(l => l.filter(x => x.id !== id)), 5000);
-  }, []);
+  }, [jeu]);
   const fermerNotification = useCallback((id: number) => setNotifications(l => l.filter(x => x.id !== id)), []);
 
   const obtenus = useMemo(() => badgesObtenus({
@@ -158,10 +162,10 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
 
   const valeur = useMemo<ValeurApp>(
     () => ({
-      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut,
+      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu,
       xp, niveau, serie, notifications, fermerNotification,
     }),
-    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, xp, niveau, serie, notifications, fermerNotification],
+    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu, xp, niveau, serie, notifications, fermerNotification],
   );
   return <ContexteApp.Provider value={valeur}>{children}</ContexteApp.Provider>;
 }
