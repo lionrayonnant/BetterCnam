@@ -1,91 +1,68 @@
 import { useRef, useState } from 'react';
-import { UESelectionnee } from '../types';
-import { exporterDonnees, importerDonnees } from '../utils/dataLoader';
+import { api } from '../api';
+import type { Donnees } from '../store';
 
-interface GestionnaireDonneesProps {
-  progression: Record<string, UESelectionnee>;
-  onProgressionChange: (progression: Record<string, UESelectionnee>) => void;
-}
-
-const GestionnaireDonnees: React.FC<GestionnaireDonneesProps> = ({
-  progression,
-  onProgressionChange
-}) => {
+const GestionnaireDonnees: React.FC<{ donnees: Donnees }> = ({ donnees }) => {
+  const progression = donnees.etat?.progression ?? {};
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
 
-  const handleExport = () => {
+  const afficher = (type: 'success' | 'error', text: string, duree = 4000) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), duree);
+  };
+
+  const handleExport = async () => {
     try {
-      exporterDonnees(progression);
-      setMessage({ type: 'success', text: 'Données exportées avec succès !' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Erreur lors de l\'export des données' });
+      const contenu = await api.exporter();
+      const blob = new Blob([JSON.stringify(contenu, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bettercnam-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      afficher('success', 'Données exportées avec succès !');
+    } catch {
+      afficher('error', "Erreur lors de l'export des données");
     }
-    
-    // Effacer le message après 3 secondes
-    setTimeout(() => setMessage(null), 3000);
   };
 
   const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
     setIsImporting(true);
     setMessage(null);
-
     try {
-      const nouvellesDonnees = await importerDonnees(file);
-      
-      // Demander confirmation si des données existent déjà
-      const nombreUEsExistantes = Object.keys(progression).length;
-      const nombreUEsImportees = Object.keys(nouvellesDonnees).length;
-      
-      if (nombreUEsExistantes > 0) {
-        const confirmer = window.confirm(
-          `Vous avez actuellement ${nombreUEsExistantes} UEs configurées.\n` +
-          `Le fichier importé contient ${nombreUEsImportees} UEs.\n\n` +
-          `Voulez-vous remplacer vos données actuelles par celles du fichier ?`
-        );
-        
-        if (!confirmer) {
-          setIsImporting(false);
-          return;
-        }
+      let contenu: unknown;
+      try {
+        contenu = JSON.parse(await file.text());
+      } catch {
+        throw new Error("Ce fichier n'est pas un JSON valide");
       }
-
-      onProgressionChange(nouvellesDonnees);
-      setMessage({ 
-        type: 'success', 
-        text: `${nombreUEsImportees} UEs importées avec succès !` 
-      });
+      const nombreUEsExistantes = Object.keys(progression).length;
+      if (nombreUEsExistantes > 0 && !window.confirm(
+        `Vous avez actuellement ${nombreUEsExistantes} UEs configurées.\n` +
+        `Voulez-vous les remplacer par celles du fichier ?`
+      )) return;
+      const { ues } = await donnees.importer(contenu);
+      afficher('success', `${ues} UEs importées avec succès !`, 5000);
     } catch (error) {
-      setMessage({ 
-        type: 'error', 
-        text: error instanceof Error ? error.message : 'Erreur lors de l\'import' 
-      });
+      afficher('error', error instanceof Error ? error.message : "Erreur lors de l'import", 5000);
     } finally {
       setIsImporting(false);
-      // Réinitialiser l'input file
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
-    
-    // Effacer le message après 5 secondes
-    setTimeout(() => setMessage(null), 5000);
   };
 
-  const handleReset = () => {
-    const confirmer = window.confirm(
-      'Êtes-vous sûr de vouloir supprimer toutes vos données ?\n' +
-      'Cette action est irréversible.'
-    );
-    
-    if (confirmer) {
-      onProgressionChange({});
-      setMessage({ type: 'success', text: 'Toutes les données ont été supprimées' });
-      setTimeout(() => setMessage(null), 3000);
+  const handleReset = async () => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer toutes vos données ?\nCette action est irréversible.')) return;
+    try {
+      await donnees.effacer();
+      afficher('success', 'Toutes les données ont été supprimées', 3000);
+    } catch {
+      afficher('error', 'Erreur lors de la suppression');
     }
   };
 
@@ -161,9 +138,9 @@ const GestionnaireDonnees: React.FC<GestionnaireDonneesProps> = ({
       <div className="info-section">
         <h3>Informations</h3>
         <ul>
-          <li>Les données sont sauvegardées automatiquement dans votre navigateur</li>
-          <li>L'export crée un fichier JSON que vous pouvez partager ou sauvegarder</li>
-          <li>L'import remplace toutes vos données actuelles</li>
+          <li>Les données sont enregistrées automatiquement sur le serveur BetterCnam et partagées entre vos appareils</li>
+          <li>L'export crée un fichier JSON (progression, profil, badges et historique)</li>
+          <li>L'import accepte aussi les exports de l'ancienne version et remplace toutes vos données actuelles</li>
           <li>Faites une sauvegarde avant d'importer de nouvelles données</li>
         </ul>
       </div>

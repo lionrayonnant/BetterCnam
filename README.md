@@ -33,7 +33,8 @@ Vibecodé avec Cursor.
   - **Export** : sauvegardez toutes vos données dans un fichier JSON
   - **Import** : restaurez vos données depuis un fichier JSON
   - **Réinitialisation** : supprimez toutes vos données locales
-  - Toutes les données sont stockées localement dans votre navigateur (confidentialité totale)
+  - Données stockées sur votre serveur, synchronisées entre vos appareils
+  - Migration automatique proposée depuis l'ancienne version (localStorage)
 
 - **Filtres avancés**
   - Filtre rapide par type d'UE (À faire, En cours, Terminées) via boutons
@@ -49,15 +50,41 @@ Vibecodé avec Cursor.
 
 ## 📦 Installation & Lancement
 
-Prérequis : Node.js 22+.
+Prérequis : Node.js 22.18+ (TypeScript exécuté nativement, SQLite intégré via `node:sqlite`).
 
 ```bash
 git clone https://github.com/lionrayonnant/BetterCnam.git
 cd BetterCnam
 npm install
-npm run dev     # http://localhost:5173
-npm run build   # sortie dans web/dist
+npm run build   # construit le front dans web/dist
+npm start       # serveur + front sur http://localhost:8080
+```
+
+Développement (deux terminaux) :
+
+```bash
+npm run dev:server   # API sur :8080 (rechargement automatique)
+npm run dev          # front Vite sur :5173, /api est relayé vers :8080
 npm test
+```
+
+### Configuration (variables d'environnement)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `8080` | Port d'écoute |
+| `HOST` | `0.0.0.0` | Interface d'écoute |
+| `BETTERCNAM_DB` | `data/bettercnam.sqlite` | Base SQLite |
+| `BETTERCNAM_WEB` | `web/dist` | Front construit |
+| `BETTERCNAM_TOKEN` | *(vide)* | Si défini, l'API exige ce jeton (`Authorization: Bearer …`) |
+
+### Mettre à jour le catalogue des UE
+
+Les données viennent de [CnamUEScrapper](https://github.com/lionrayonnant/CnamUEScrapper) :
+
+```bash
+npm run update-data                                   # depuis GitHub
+npm run update-data -- --from ../CnamUEScrapper/data  # depuis une copie locale
 ```
 
 ---
@@ -65,7 +92,7 @@ npm test
 ## 🎨 Technologies utilisées
 - React + TypeScript, Vite, Vitest
 - CSS moderne (responsive, flex, grid)
-- Stockage local (localStorage)
+- Serveur Node.js (Hono) + SQLite
 
 ---
 
@@ -75,7 +102,7 @@ L'application est utilisable sur ordinateur, tablette et mobile.
 ---
 
 ## 🛡️ Confidentialité
-Toutes vos données restent **locales** sur votre navigateur. Rien n'est envoyé sur un serveur.
+Vos données restent sur **votre** serveur (par exemple une Raspberry Pi chez vous). Aucun service tiers n'est contacté.
 
 ---
 

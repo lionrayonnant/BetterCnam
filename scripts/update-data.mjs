@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// Met à jour le catalogue (web/public/data/) à partir des données de CnamUEScrapper.
+//
+//   npm run update-data                       # depuis GitHub (branche main du scraper)
+//   npm run update-data -- --from ../CnamUEScrapper/data
+//   npm run update-data -- --from https://…/data
+//
+// Le catalogue est découpé pour alléger le chargement initial :
+//   ues.json          index des UE (champs courts)
+//   ues-details.json  textes longs (prérequis, objectifs, compétences), chargés à la demande
+//   diplomes.json     programmes des diplômes
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SOURCE_DEFAUT = 'https://raw.githubusercontent.com/lionrayonnant/CnamUEScrapper/main/data';
+const DESTINATION = resolve(dirname(fileURLToPath(import.meta.url)), '../web/public/data');
+const CHAMPS_DETAILS = ['prerequis', 'objectifs', 'competences'];
+
+const args = process.argv.slice(2);
+const iFrom = args.indexOf('--from');
+const source = iFrom >= 0 ? args[iFrom + 1] : SOURCE_DEFAUT;
+
+async function lire(nom) {
+  if (/^https?:\/\//.test(source)) {
+    const r = await fetch(`${source}/${nom}`);
+    if (!r.ok) throw new Error(`${source}/${nom} : HTTP ${r.status}`);
+    return r.json();
+  }
+  return JSON.parse(await readFile(resolve(source, nom), 'utf-8'));
+}
+
+const { generatedAt, ues } = await lire('ues.json');
+const { diplomes } = await lire('diplomes.json');
+if (!ues || Object.keys(ues).length < 100) throw new Error('Catalogue des UE vide ou incomplet');
+
+const index = {};
+const details = {};
+for (const [code, ue] of Object.entries(ues)) {
+  const court = {};
+  const long = {};
+  for (const [cle, valeur] of Object.entries(ue)) {
+    const vide = valeur === null || valeur === '' || (Array.isArray(valeur) && valeur.length === 0);
+    if (vide) continue;
+    (CHAMPS_DETAILS.includes(cle) ? long : court)[cle] = valeur;
+  }
+  index[code] = court;
+  if (Object.keys(long).length) details[code] = long;
+}
+
+await mkdir(DESTINATION, { recursive: true });
+const ecrire = async (nom, contenu) => {
+  const texte = JSON.stringify(contenu);
+  await writeFile(resolve(DESTINATION, nom), texte);
+  console.log(`${nom.padEnd(18)} ${(texte.length / 1024).toFixed(0).padStart(6)} Ko`);
+};
+await ecrire('ues.json', { generatedAt, ues: index });
+await ecrire('ues-details.json', { generatedAt, ues: details });
+await ecrire('diplomes.json', { generatedAt, diplomes });
+console.log(`${Object.keys(index).length} UE, ${Object.keys(diplomes).length} diplômes (catalogue du ${generatedAt})`);
