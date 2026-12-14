@@ -1,138 +1,124 @@
-import { useMemo, useState } from 'react';
-import ProgressionCard from './components/ProgressionCard';
-import UECard from './components/UECard';
-import SearchAndFilter from './components/SearchAndFilter';
-import StatistiquesNotes from './components/StatistiquesNotes';
-import GestionnaireDonnees from './components/GestionnaireDonnees';
+import { useEffect } from 'react';
+import { useCatalogue, useDonnees } from './store';
+import { FournisseurApp, lienVue, useRoute, type Vue } from './contexte';
 import EcranConnexion from './components/EcranConnexion';
 import BanniereMigration from './components/BanniereMigration';
-import { useCatalogue, useDonnees } from './store';
-import type { EntreeProgression, Filtres, Onglet, Progression } from './types';
-import { calculerStatistiquesNotes } from './domain/stats';
-import './App.css';
+import FicheUE from './components/FicheUE';
+import Icone, { type NomIcone } from './components/Icone';
+import TableauDeBord from './vues/TableauDeBord';
+import MesUE from './vues/MesUE';
+import Planification from './vues/Planification';
+import Statistiques from './vues/Statistiques';
+import Reglages from './vues/Reglages';
+import type { Profil } from './types';
+import './styles.css';
 
-const calculerProgression = (entrees: EntreeProgression[]): Progression => {
-  const suivies = entrees.filter(ue => ue.statut !== 'not_selected');
-  const terminees = suivies.filter(ue => ue.statut === 'completed').length;
-  return {
-    totalUEs: suivies.length,
-    uesTerminees: terminees,
-    uesEnCours: suivies.filter(ue => ue.statut === 'in_progress').length,
-    uesNonCommencees: suivies.filter(ue => ue.statut === 'to_do').length,
-    pourcentageTermine: suivies.length > 0 ? (terminees / suivies.length) * 100 : 0,
-  };
+const NAVIGATION: [Vue, NomIcone, string, string][] = [
+  ['tableau', 'tableau', 'Tableau de bord', 'Accueil'],
+  ['ues', 'liste', 'Mes UE', 'UE'],
+  ['planification', 'calendrier', 'Planification', 'Planning'],
+  ['statistiques', 'stats', 'Statistiques', 'Stats'],
+  ['reglages', 'reglages', 'Réglages', 'Réglages'],
+];
+
+const VUES: Record<Vue, React.FC> = {
+  tableau: TableauDeBord,
+  ues: MesUE,
+  planification: Planification,
+  statistiques: Statistiques,
+  reglages: Reglages,
 };
 
-const tabIcons: Record<Onglet, string> = { avancement: '📋', statistiques: '📊', donnees: '💾' };
+const CLE_THEME = 'bettercnam_theme';
+
+/** Applique le thème ; une copie locale évite un flash au chargement suivant. */
+function appliquerTheme(theme: Profil['theme']) {
+  const t = theme && theme !== 'auto' ? theme : null;
+  if (t) document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  try {
+    if (t) localStorage.setItem(CLE_THEME, t);
+    else localStorage.removeItem(CLE_THEME);
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean }> = ({ vue, enregistrement }) => (
+  <header className="barre-haut">
+    <div className="barre-haut__contenu">
+      <a className="logo" href={lienVue('tableau')}>
+        <span className="logo__marque">Bc</span>
+        <span>BetterCnam</span>
+      </a>
+      <span className="barre-haut__espace" />
+      {enregistrement && <span className="discret" aria-live="polite">Enregistrement…</span>}
+      <nav className="navigation" aria-label="Navigation principale">
+        {NAVIGATION.map(([id, icone, long, court]) => (
+          <a key={id} href={lienVue(id)} aria-current={vue === id ? 'page' : undefined}>
+            <Icone nom={icone} />
+            <span className="libelle-long">{long}</span>
+            <span className="libelle-court">{court}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  </header>
+);
 
 const App: React.FC = () => {
   const { catalogue, erreur: erreurCatalogue } = useCatalogue();
   const donnees = useDonnees();
-  const { etat, erreur, majUE } = donnees;
-  const [filtres, setFiltres] = useState<Filtres>({ statut: 'tous', recherche: '', afficherSelectionnees: true });
-  const [ongletActif, setOngletActif] = useState<Onglet>('avancement');
+  const { etat, erreur } = donnees;
+  const { vue, fiche } = useRoute();
 
-  const progressionUtilisateur = etat?.progression ?? {};
-  const entrees = Object.values(progressionUtilisateur);
+  useEffect(() => {
+    if (etat) appliquerTheme(etat.profil.theme);
+  }, [etat?.profil.theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const uesFiltrees = useMemo(() => {
-    if (!catalogue) return [];
-    const recherche = filtres.recherche.trim().toLowerCase();
-    // Pendant une recherche, on parcourt tout le catalogue ; sinon seulement les UE suivies.
-    const seulementSuivies = filtres.afficherSelectionnees && !recherche;
-    return Object.values(catalogue.ues)
-      .map((ue): EntreeProgression => progressionUtilisateur[ue.code] ?? { code: ue.code, nom: ue.nom, statut: 'not_selected' })
-      .filter(ue => !seulementSuivies || ue.statut !== 'not_selected')
-      .filter(ue => filtres.statut === 'tous' || ue.statut === filtres.statut)
-      .filter(ue => !recherche || ue.code.toLowerCase().includes(recherche) || ue.nom.toLowerCase().includes(recherche));
-  }, [catalogue, progressionUtilisateur, filtres]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [vue]);
 
   if (erreur?.status === 401) return <EcranConnexion onConnecte={donnees.charger} />;
-
-  const enTete = (
-    <header className="app-header">
-      <div className="header-content">
-        <span className="header-logo" aria-label="logo">📚</span>
-        <div>
-          <div className="header-title">BetterCnam</div>
-          <div className="header-subtitle">Suivi des UEs du CNAM</div>
-        </div>
-      </div>
-    </header>
-  );
 
   if (!etat || !catalogue) {
     const message = erreurCatalogue ?? (erreur ? `${erreur.message}. Le serveur BetterCnam est-il démarré ?` : null);
     return (
-      <div className="app">
-        {enTete}
-        <main className="app-main">
-          <div className={message ? 'message error' : 'chargement'}>{message ?? 'Chargement…'}</div>
-          {erreur && <button className="btn-import" onClick={donnees.charger}>Réessayer</button>}
+      <div className="coquille">
+        <BarreHaut vue={vue} />
+        <main className="principal">
+          {message ? (
+            <div className="message message--erreur">
+              {message}
+              <div className="actions"><button className="bouton" onClick={donnees.charger}>Réessayer</button></div>
+            </div>
+          ) : (
+            <div className="chargement">Chargement…</div>
+          )}
         </main>
       </div>
     );
   }
 
-  const handleStatusChange = (code: string, statut: EntreeProgression['statut']) =>
-    majUE(catalogue.ues[code] ?? { code, nom: '' }, { statut });
-  const handleNoteChange = (code: string, note: number | undefined) =>
-    majUE(catalogue.ues[code] ?? { code, nom: '' }, { note: note ?? null });
-  const handleCommentChange = (code: string, commentaire: string) =>
-    majUE(catalogue.ues[code] ?? { code, nom: '' }, { commentaire });
-
+  const VueActive = VUES[vue];
   return (
-    <div className="app">
-      {enTete}
-      <main className="app-main">
-        {erreur && <div className="message error">{erreur.message}</div>}
-        <BanniereMigration importer={donnees.importer} />
-        <ProgressionCard progression={calculerProgression(entrees)} showCircle />
-
-        <div className="onglets-container">
-          <div className="onglets-header">
-            {([
-              ['avancement', "Tableau d'avancement"],
-              ['statistiques', 'Statistiques des notes'],
-              ['donnees', 'Gestion des données'],
-            ] as const).map(([id, libelle]) => (
-              <button key={id} className={`onglet-btn ${ongletActif === id ? 'actif' : ''}`} onClick={() => setOngletActif(id)}>
-                <span className="tab-icon">{tabIcons[id]}</span>
-                {libelle}
-              </button>
-            ))}
-          </div>
-
-          <div className="onglet-content">
-            {ongletActif === 'avancement' && (
-              <>
-                <SearchAndFilter filtres={filtres} onFiltresChange={setFiltres} />
-                <div className="ues-grid">
-                  {uesFiltrees.map(ue => (
-                    <UECard
-                      key={ue.code}
-                      ue={ue}
-                      onStatusChange={handleStatusChange}
-                      onNoteChange={handleNoteChange}
-                      onCommentChange={handleCommentChange}
-                    />
-                  ))}
-                </div>
-                {uesFiltrees.length === 0 && (
-                  <div className="no-results">
-                    <p>Aucune UE ne correspond à vos critères.</p>
-                  </div>
-                )}
-              </>
-            )}
-
-            {ongletActif === 'statistiques' && <StatistiquesNotes statistiques={calculerStatistiquesNotes(entrees)} />}
-
-            {ongletActif === 'donnees' && <GestionnaireDonnees donnees={donnees} />}
-          </div>
-        </div>
-      </main>
-    </div>
+    <FournisseurApp catalogue={catalogue} donnees={donnees} etat={etat}>
+      <div className="coquille">
+        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} />
+        <main className="principal">
+          {erreur && (
+            <div className="message message--erreur">
+              {erreur.message}
+              <div className="actions"><button className="bouton bouton--petit" onClick={donnees.charger}>Recharger</button></div>
+            </div>
+          )}
+          <BanniereMigration importer={donnees.importer} />
+          <VueActive />
+        </main>
+        {fiche && <FicheUE key={fiche} code={fiche} />}
+      </div>
+    </FournisseurApp>
   );
 };
 

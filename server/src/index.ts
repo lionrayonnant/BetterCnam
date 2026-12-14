@@ -29,6 +29,11 @@ const app = creerApp({
       await next();
       if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable');
     });
+    // index.html et le catalogue doivent être revalidés à chaque visite (nouvelle version, nouvelles données).
+    app.use('/*', async (c, next) => {
+      await next();
+      if (!c.req.path.startsWith('/assets/') && !c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-cache');
+    });
     app.use('/*', serveStatic({ root }));
     // Fallback SPA uniquement pour les routes sans extension : un fichier absent reste un 404.
     app.get('*', c => (/\.[a-z0-9]+$/i.test(c.req.path) ? c.notFound() : c.html(index)));

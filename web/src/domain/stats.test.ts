@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { calculerStatistiquesNotes, mediane } from './stats';
-import { UESelectionnee } from '../types';
+import { calculerStatistiquesNotes, mediane, moyennePonderee } from './stats';
+import { EntreeProgression } from '../types';
 
-const ue = (note: number | undefined, statut: UESelectionnee['statut'] = 'completed'): UESelectionnee =>
+const ue = (note: number | undefined, statut: EntreeProgression['statut'] = 'completed'): EntreeProgression =>
   ({ code: 'X', nom: 'x', statut, note });
 
 describe('mediane', () => {
@@ -25,4 +25,12 @@ describe('calculerStatistiquesNotes', () => {
   it('place 20 dans la tranche 15-20', () => {
     expect(calculerStatistiquesNotes([ue(20)]).repartition).toEqual({ '15-20': 1 });
   });
+});
+
+describe('moyennePonderee', () => {
+  it('pondère par les ECTS', () => {
+    const ues = [{ ...ue(10), code: 'A' }, { ...ue(16), code: 'B' }];
+    expect(moyennePonderee(ues, c => (c === 'A' ? 2 : 4))).toBe(14);
+  });
+  it('null sans note', () => expect(moyennePonderee([ue(undefined)], () => 6)).toBeNull());
 });

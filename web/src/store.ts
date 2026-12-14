@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChampsUE, ErreurApi } from './api';
-import type { DetailsUE, Diplome, EntreeProgression, Etat, Evenement, Profil, UE } from './types';
+import type { DetailsUE, Diplome, EntreeProgression, Etat, Evenement, Offre, Profil, UE } from './types';
 
 // --------------------------------------------------------------------------- catalogue
 
@@ -54,6 +54,14 @@ let detailsCache: Promise<Record<string, DetailsUE>> | null = null;
 export const chargerDetails = (): Promise<Record<string, DetailsUE>> => {
   detailsCache ??= lireJson<{ ues: Record<string, DetailsUE> }>('data/ues-details.json').then(d => d?.ues ?? {});
   return detailsCache;
+};
+
+let offresCache: Promise<Record<string, Offre[]>> | null = null;
+
+/** Ouvertures des UE par centre et semestre, pour le planificateur. */
+export const chargerOffres = (): Promise<Record<string, Offre[]>> => {
+  offresCache ??= lireJson<{ offres: Record<string, Offre[]> }>('data/offres.json').then(d => d?.offres ?? {});
+  return offresCache;
 };
 
 // --------------------------------------------------------------------------- données utilisateur

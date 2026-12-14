@@ -1,0 +1,256 @@
+import type { EntreeProgression, GroupeProgramme, Offre, PreferencesPlanification } from '../types';
+import { estValidee, ectsUE, type Contexte, type EvaluationDiplome, type EvaluationGroupe } from './arbre';
+import { ordreSemestre, semestreDe } from './semestres';
+
+export const ECTS_MAX_DEFAUT = 24;
+const HORIZON = 20; // semestres
+
+// --------------------------------------------------------------------------- semestres
+
+export const semestreSuivant = (s: string): string => {
+  const debut = Number(s.slice(0, 4));
+  if (s.endsWith('S1')) return `${s.slice(0, 7)} S2`;
+  return `${debut + 1}-${String((debut + 2) % 100).padStart(2, '0')} S1`;
+};
+
+export const sequenceSemestres = (depuis: string, nombre: number): string[] => {
+  const liste = [depuis];
+  while (liste.length < nombre) liste.push(semestreSuivant(liste[liste.length - 1]));
+  return liste;
+};
+
+const periode = (s: string): 'S1' | 'S2' => (s.endsWith('S2') ? 'S2' : 'S1');
+
+// --------------------------------------------------------------------------- disponibilité
+
+export type Disponibilite = 'ouverte' | 'fermee' | 'inconnue';
+
+const estADistance = (m: string) => /distance/i.test(m);
+
+/** Ouvertures retenues selon les préférences (centre, distance). */
+export function offresRetenues(offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): Offre[] {
+  return (offres ?? [])
+    .filter(o => !prefs.centre || o.centre === prefs.centre)
+    .map(o => (prefs.distanceSeulement ? { ...o, modalites: o.modalites.filter(estADistance) } : o))
+    .filter(o => !prefs.distanceSeulement || o.modalites.length > 0);
+}
+
+/**
+ * L'UE peut-elle être suivie ce semestre ? Une UE annuelle commence au S1 et occupe les deux semestres.
+ * « inconnue » quand le catalogue n'a aucune information d'ouverture pour cette UE.
+ */
+export function disponibilite(offres: Offre[] | undefined, semestre: string, prefs: PreferencesPlanification = {}): Disponibilite {
+  if (!offres || offres.length === 0) return 'inconnue';
+  const p = periode(semestre);
+  const ouverte = offresRetenues(offres, prefs).some(o => o.periode === p || o.periode === 'S1S2' || (o.periode === 'annuel' && p === 'S1'));
+  return ouverte ? 'ouverte' : 'fermee';
+}
+
+export const estAnnuelle = (offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): boolean => {
+  const retenues = offresRetenues(offres, prefs);
+  return retenues.length > 0 && retenues.every(o => o.periode === 'annuel');
+};
+
+/** Semestres où l'UE est ouverte, résumé lisible (« S1 », « S2 », « S1 et S2 », « annuelle »). */
+export function resumeOuverture(offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): string | null {
+  const r = offresRetenues(offres, prefs);
+  if (!offres?.length) return null;
+  if (r.length === 0) return prefs.centre ? `non ouverte à ${prefs.centre}` : 'non ouverte';
+  const s1 = r.some(o => o.periode === 'S1' || o.periode === 'S1S2');
+  const s2 = r.some(o => o.periode === 'S2' || o.periode === 'S1S2');
+  const annuel = r.some(o => o.periode === 'annuel');
+  if (s1 && s2) return 'S1 et S2';
+  if (s1) return annuel ? 'S1 ou annuelle' : 'S1';
+  if (s2) return annuel ? 'S2 ou annuelle' : 'S2';
+  return 'annuelle';
+}
+
+// --------------------------------------------------------------------------- plan courant
+
+export interface ContextePlan extends Contexte {
+  offres: Record<string, Offre[]>;
+  prefs: PreferencesPlanification;
+  /** Semestre en cours (par défaut : celui de la date du jour). */
+  semestreCourant?: string;
+}
+
+const courant = (c: ContextePlan) => c.semestreCourant ?? semestreDe(new Date());
+const plafond = (c: ContextePlan) => c.prefs.ectsMax || ECTS_MAX_DEFAUT;
+
+/** Semestre auquel une UE suivie est rattachée dans le plan (les UE en cours sans semestre vont au semestre courant). */
+export function semestrePlanifie(c: ContextePlan, e: EntreeProgression): string | null {
+  if (e.statut === 'not_selected') return null;
+  if (e.semestre) return e.semestre;
+  return e.statut === 'in_progress' ? courant(c) : null;
+}
+
+/** Charge en ECTS par semestre ; une UE annuelle compte pour moitié sur chacun des deux semestres. */
+export function chargeParSemestre(c: ContextePlan, affectations: Record<string, string>): Map<string, number> {
+  const charge = new Map<string, number>();
+  const ajouter = (s: string, n: number) => charge.set(s, (charge.get(s) ?? 0) + n);
+  for (const [code, s] of Object.entries(affectations)) {
+    const ects = ectsUE(c, code) || 3;
+    if (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1')) {
+      ajouter(s, ects / 2);
+      ajouter(semestreSuivant(s), ects / 2);
+    } else ajouter(s, ects);
+  }
+  return charge;
+}
+
+export type TypeAlerte = 'fermee' | 'prerequis' | 'surcharge' | 'passe';
+
+export interface Alerte {
+  type: TypeAlerte;
+  code?: string;
+  semestre: string;
+  message: string;
+}
+
+/** Affectations (UE → semestre) des UE suivies non validées. */
+export function affectationsActuelles(c: ContextePlan): Record<string, string> {
+  const r: Record<string, string> = {};
+  for (const e of Object.values(c.progression)) {
+    if (e.statut === 'completed') continue;
+    const s = semestrePlanifie(c, e);
+    if (s) r[e.code] = s;
+  }
+  return r;
+}
+
+export function alertesPlan(c: ContextePlan, affectations = affectationsActuelles(c)): Alerte[] {
+  const alertes: Alerte[] = [];
+  const maintenant = ordreSemestre(courant(c));
+  for (const [code, s] of Object.entries(affectations)) {
+    if (ordreSemestre(s) < maintenant && c.progression[code]?.statut === 'to_do') {
+      alertes.push({ type: 'passe', code, semestre: s, message: `${code} est planifiée sur un semestre déjà passé` });
+    }
+    if (disponibilite(c.offres[code], s, c.prefs) === 'fermee') {
+      alertes.push({ type: 'fermee', code, semestre: s, message: `${code} n'est pas ouverte au ${periode(s)}${c.prefs.centre ? ` à ${c.prefs.centre}` : ''}` });
+    }
+    for (const p of c.ues[code]?.prerequisUes ?? []) {
+      if (!c.ues[p] || estValidee(c, p)) continue;
+      const sp = affectations[p];
+      if (!sp || ordreSemestre(sp) >= ordreSemestre(s)) {
+        alertes.push({
+          type: 'prerequis', code, semestre: s,
+          message: sp ? `${p} (prérequis de ${code}) est planifiée au même semestre ou après` : `${p}, prérequis de ${code}, n'est ni validée ni planifiée`,
+        });
+      }
+    }
+  }
+  for (const [s, ects] of chargeParSemestre(c, affectations)) {
+    if (ects > plafond(c)) alertes.push({ type: 'surcharge', semestre: s, message: `${s} : ${ects} ECTS, au-delà de votre plafond de ${plafond(c)}` });
+  }
+  return alertes;
+}
+
+// --------------------------------------------------------------------------- planification automatique
+
+/** UE encore à valider pour compléter le programme, en respectant les choix (« X ECTS parmi »). */
+export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
+  const resultat: string[] = [];
+  const suivie = (code: string) => {
+    const s = c.progression[code]?.statut;
+    return s === 'in_progress' || s === 'to_do';
+  };
+  // Pour un choix : d'abord les UE déjà suivies, puis celles ouvertes et sans prérequis manquant.
+  const score = (code: string) =>
+    (suivie(code) ? 0 : 10) + (disponibilite(c.offres[code], 'S1', c.prefs) === 'fermee' && disponibilite(c.offres[code], 'S2', c.prefs) === 'fermee' ? 5 : 0)
+    + ((c.ues[code]?.prerequisUes ?? []).filter(p => c.ues[p] && !estValidee(c, p)).length);
+
+  const choisir = (codes: string[], requis: number) => {
+    let cumul = 0;
+    // Une UE déjà retenue ailleurs (ex. obligatoire du parcours) ne compte pas pour ce choix.
+    for (const code of [...codes].filter(x => !estValidee(c, x) && !resultat.includes(x)).sort((a, b) => score(a) - score(b) || ectsUE(c, b) - ectsUE(c, a))) {
+      if (cumul >= requis) break;
+      resultat.push(code);
+      cumul += ectsUE(c, code) || 3;
+    }
+  };
+
+  const traiter = (g: EvaluationGroupe) => {
+    if (g.complet) return;
+    const groupe: GroupeProgramme = g.groupe;
+    if (g.sousGroupes?.length) {
+      // Choix composé : on complète les sous-groupes les plus avancés jusqu'aux ECTS requis.
+      let reste = g.requis - g.valides;
+      const avance = (x: EvaluationGroupe) => x.valides + x.enCours + (x.groupe.ues ?? []).filter(suivie).length * 0.5;
+      for (const s of [...g.sousGroupes].filter(x => !x.complet).sort((a, b) => avance(b) - avance(a))) {
+        if (reste <= 0) break;
+        const manque = s.requis - s.valides;
+        choisir(s.groupe.ues ?? [], manque);
+        reste -= manque;
+      }
+      return;
+    }
+    if (groupe.type === 'obligatoire') resultat.push(...(groupe.ues ?? []).filter(x => !estValidee(c, x)));
+    else choisir(groupe.ues ?? [], g.requis - g.valides);
+  };
+
+  for (const annee of ev.annees) for (const segment of annee.segments) for (const g of segment.groupes) traiter(g);
+  return [...new Set(resultat)];
+}
+
+export interface ResultatPlanification {
+  affectations: Record<string, string>;
+  nonPlacees: string[];
+  fin: string | null;
+}
+
+/**
+ * Répartit des UE sur les semestres à venir : chaque UE va au premier semestre où elle est ouverte,
+ * où ses prérequis sont validés ou planifiés avant, et où le plafond d'ECTS n'est pas dépassé.
+ * Les UE en cours restent sur leur semestre et comptent dans la charge.
+ */
+export function planifier(c: ContextePlan, codes: string[], depuis = semestreSuivant(courant(c))): ResultatPlanification {
+  const fixes: Record<string, string> = {};
+  for (const e of Object.values(c.progression)) {
+    if (e.statut === 'in_progress') fixes[e.code] = semestrePlanifie(c, e)!;
+  }
+  const affectations: Record<string, string> = { ...fixes };
+  const aPlacer = codes.filter(x => !estValidee(c, x) && !fixes[x]);
+  const semestres = sequenceSemestres(depuis, HORIZON);
+  const charge = chargeParSemestre(c, fixes);
+  const nonPlacees: string[] = [];
+
+  // Ordre topologique approximatif : les UE dont d'autres dépendent passent d'abord.
+  const dependants = (code: string) => aPlacer.filter(x => c.ues[x]?.prerequisUes?.includes(code)).length;
+  const restantes = [...aPlacer].sort((a, b) => dependants(b) - dependants(a));
+
+  let progres = true;
+  while (restantes.length > 0 && progres) {
+    progres = false;
+    for (const code of [...restantes]) {
+      const prerequis = (c.ues[code]?.prerequisUes ?? []).filter(p => c.ues[p] && !estValidee(c, p));
+      // Un prérequis qui n'est ni validé, ni à placer, ni en cours n'empêche pas de planifier (simple alerte).
+      if (prerequis.some(p => restantes.includes(p))) continue;
+      const apres = Math.max(-Infinity, ...prerequis.filter(p => affectations[p]).map(p => ordreSemestre(affectations[p])));
+      const ects = ectsUE(c, code) || 3;
+      const annuelle = estAnnuelle(c.offres[code], c.prefs);
+      const cible = semestres.find(s => {
+        if (ordreSemestre(s) <= apres) return false;
+        if (disponibilite(c.offres[code], s, c.prefs) === 'fermee') return false;
+        const besoin = annuelle ? ects / 2 : ects;
+        const libre = (x: string) => (charge.get(x) ?? 0) === 0 || (charge.get(x) ?? 0) + besoin <= plafond(c);
+        return libre(s) && (!annuelle || libre(semestreSuivant(s)));
+      });
+      restantes.splice(restantes.indexOf(code), 1);
+      progres = true;
+      if (!cible) {
+        nonPlacees.push(code);
+        continue;
+      }
+      affectations[code] = cible;
+      for (const [s, n] of chargeParSemestre(c, { [code]: cible })) charge.set(s, (charge.get(s) ?? 0) + n);
+    }
+  }
+  nonPlacees.push(...restantes); // cycles de prérequis éventuels
+
+  const planifies = Object.entries(affectations).filter(([code]) => !fixes[code]);
+  for (const code of Object.keys(fixes)) delete affectations[code];
+  const finUE = ([code, s]: [string, string]) => (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1') ? semestreSuivant(s) : s);
+  const fin = [...planifies, ...Object.entries(fixes)].map(finUE)
+    .sort((a, b) => ordreSemestre(b) - ordreSemestre(a))[0] ?? null;
+  return { affectations, nonPlacees, fin };
+}
