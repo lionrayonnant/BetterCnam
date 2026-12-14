@@ -1,13 +1,11 @@
 import { UE, UESelectionnee } from '../types';
 
-export const chargerUEs = (): UE[] => {
+export const chargerUEs = async (): Promise<UE[]> => {
   try {
-    const uesData = require('../ue_results.json');
-    // Transformer l'objet en tableau d'UEs
-    return Object.entries(uesData as Record<string, string>).map(([code, nom]) => ({
-      code,
-      nom
-    }));
+    const reponse = await fetch('data/ues.json');
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    const uesData = (await reponse.json()) as Record<string, string>;
+    return Object.entries(uesData).map(([code, nom]) => ({ code, nom }));
   } catch (error) {
     console.error('Erreur lors du chargement des UEs:', error);
     return [];

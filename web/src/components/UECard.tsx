@@ -4,7 +4,7 @@ import { UESelectionnee } from '../types';
 interface UECardProps {
   ue: UESelectionnee;
   onStatusChange: (code: string, statut: UESelectionnee['statut']) => void;
-  onNoteChange: (code: string, note: number) => void;
+  onNoteChange: (code: string, note: number | undefined) => void;
   onCommentChange: (code: string, commentaire: string) => void;
 }
 
@@ -13,6 +13,13 @@ const statusIcons: Record<UESelectionnee['statut'], string> = {
   in_progress: '⏳',
   completed: '✅',
   not_selected: '➖',
+};
+
+const libellesStatut: Record<UESelectionnee['statut'], string> = {
+  not_selected: 'Non suivie',
+  to_do: 'À faire',
+  in_progress: 'En cours',
+  completed: 'Terminée',
 };
 
 const UECard: React.FC<UECardProps> = ({ 
@@ -35,7 +42,7 @@ const UECard: React.FC<UECardProps> = ({
     <div className={`ue-card ${getStatusColor(ue.statut)}`}>
       <div className="ue-header">
         <h3 className="ue-code">
-          <span className="ue-status-icon" title={ue.statut}>{statusIcons[ue.statut]}</span>
+          <span className="ue-status-icon" title={libellesStatut[ue.statut]}>{statusIcons[ue.statut]}</span>
           {ue.code}
         </h3>
         <select 
@@ -43,10 +50,10 @@ const UECard: React.FC<UECardProps> = ({
           onChange={(e) => onStatusChange(ue.code, e.target.value as UESelectionnee['statut'])}
           className="status-select"
         >
-          <option value="not_selected">Not Selected</option>
-          <option value="to_do">To Do</option>
-          <option value="in_progress">In Progress</option>
-          <option value="completed">Completed</option>
+          <option value="not_selected">Non suivie</option>
+          <option value="to_do">À faire</option>
+          <option value="in_progress">En cours</option>
+          <option value="completed">Terminée</option>
         </select>
       </div>
       
@@ -54,11 +61,11 @@ const UECard: React.FC<UECardProps> = ({
       
       {ue.statut === 'in_progress' && (
         <div className="ue-progress">
-          <label>Progress Notes:</label>
+          <label>Notes de progression :</label>
           <textarea
             value={ue.commentaire || ''}
             onChange={(e) => onCommentChange(ue.code, e.target.value)}
-            placeholder="Add your progress notes..."
+            placeholder="Où en êtes-vous ?"
             className="comment-input"
           />
         </div>
@@ -66,20 +73,21 @@ const UECard: React.FC<UECardProps> = ({
       
       {ue.statut === 'completed' && (
         <div className="ue-completion">
-          <label>Grade (0-20):</label>
+          <label>Note (0-20) :</label>
           <input
             type="number"
             min="0"
             max="20"
-            value={ue.note || ''}
-            onChange={(e) => onNoteChange(ue.code, Number(e.target.value))}
+            step="0.25"
+            value={ue.note ?? ''}
+            onChange={(e) => onNoteChange(ue.code, e.target.value === '' ? undefined : Math.min(20, Math.max(0, Number(e.target.value))))}
             className="grade-input"
           />
-          <label>Comments:</label>
+          <label>Commentaire :</label>
           <textarea
             value={ue.commentaire || ''}
             onChange={(e) => onCommentChange(ue.code, e.target.value)}
-            placeholder="Add your comments..."
+            placeholder="Votre avis sur l'UE…"
             className="comment-input"
           />
         </div>

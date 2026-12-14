@@ -27,7 +27,7 @@ const SearchAndFilter: React.FC<SearchAndFilterProps> = ({ filtres, onFiltresCha
 
   // Nouveau filtre par type d'UE (to_do, in_progress, completed)
   const handleUETypeChange = (type: string) => {
-    onFiltresChange({ ...filtres, statut: type as Filtres['statut'] });
+    onFiltresChange({ ...filtres, statut: filtres.statut === type ? 'tous' : (type as Filtres['statut']) });
   };
 
   return (

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { UESelectionnee } from '../types';
 import { exporterDonnees, importerDonnees } from '../utils/dataLoader';
 
@@ -128,7 +128,7 @@ const GestionnaireDonnees: React.FC<GestionnaireDonneesProps> = ({
 
         <div className="action-group">
           <h3>Importer des données</h3>
-          <p>Restorez des données depuis un fichier</p>
+          <p>Restaurez des données depuis un fichier</p>
           <input
             ref={fileInputRef}
             type="file"

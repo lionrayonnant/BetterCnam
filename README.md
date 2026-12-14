@@ -49,30 +49,21 @@ Vibecodé avec Cursor.
 
 ## 📦 Installation & Lancement
 
-1. **Cloner le dépôt**
-   ```bash
-   git clone https://github.com/lionrayonnant/BetterCnam.git
-   cd BetterCnam
-   ```
-2. **Installer les dépendances**
-   ```bash
-   npm install
-   ```
-3. **Lancer en mode développement**
-   ```bash
-   npm start
-   ```
-   L'application sera accessible sur [http://localhost:3000](http://localhost:3000)
+Prérequis : Node.js 22+.
 
-4. **Build production**
-   ```bash
-   npm run build
-   ```
-   
+```bash
+git clone https://github.com/lionrayonnant/BetterCnam.git
+cd BetterCnam
+npm install
+npm run dev     # http://localhost:5173
+npm run build   # sortie dans web/dist
+npm test
+```
+
 ---
 
 ## 🎨 Technologies utilisées
-- React + TypeScript
+- React + TypeScript, Vite, Vitest
 - CSS moderne (responsive, flex, grid)
 - Stockage local (localStorage)
 
