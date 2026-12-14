@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../contexte';
 import { chargerDetails } from '../store';
 import { listeSemestres } from '../domain/semestres';
 import { libellePrerequis, prerequisCites, prerequisManquants } from '../domain/arbre';
 import type { DetailsUE } from '../types';
 import Icone from './Icone';
-import { LigneUE, PuceEcts, PuceEtat, SelecteurStatut } from './communs';
+import { LigneUE, PuceEcts, SelecteurStatut } from './communs';
 
 const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const { ue, etat, ctx, catalogue, donnees, fermerFiche } = useApp();
@@ -14,6 +14,10 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const statut = entree?.statut ?? 'not_selected';
   const [details, setDetails] = useState<DetailsUE | null>(null);
   const semestres = useMemo(() => listeSemestres(), []);
+  const panneau = useRef<HTMLElement>(null);
+
+  // Le focus va au panneau (et non au bouton Fermer, qui s'afficherait comme sélectionné).
+  useEffect(() => panneau.current?.focus(), []);
 
   useEffect(() => {
     let actif = true;
@@ -38,32 +42,29 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   return (
     <>
       <div className="voile" onClick={fermerFiche} />
-      <aside className="panneau" role="dialog" aria-modal="true" aria-labelledby="fiche-titre">
+      <aside className="panneau" role="dialog" aria-modal="true" aria-labelledby="fiche-titre" tabIndex={-1} ref={panneau}>
         <div className="panneau__entete">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="ligne-ue__meta" style={{ marginBottom: '0.35rem' }}>
-              <span className="code-ue">{code}</span>
-              <PuceEcts ects={u.ects} />
-              <PuceEtat code={code} />
+          <div className="panneau__titre">
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="ligne-ue__meta" style={{ marginBottom: '0.35rem' }}>
+                <span className="code-ue">{code}</span>
+                <PuceEcts ects={u.ects} />
+              </div>
+              <h2 id="fiche-titre">{u.nom}</h2>
             </div>
-            <h2 id="fiche-titre">{u.nom}</h2>
+            <button className="bouton bouton--icone" onClick={fermerFiche} aria-label="Fermer (Échap)" title="Fermer (Échap)">
+              <Icone nom="fermer" />
+            </button>
           </div>
-          <button className="bouton bouton--icone" onClick={fermerFiche} aria-label="Fermer" autoFocus>
-            <Icone nom="fermer" />
-          </button>
+          <SelecteurStatut code={code} />
+          {manquants.length > 0 && statut !== 'completed' && (
+            <p className="alerte-prerequis">
+              <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.map(libellePrerequis).join(', ')}
+            </p>
+          )}
         </div>
 
         <div className="panneau__corps">
-          <section>
-            <h3>Mon suivi</h3>
-            <SelecteurStatut code={code} />
-            {manquants.length > 0 && statut === 'not_selected' && (
-              <p className="discret" style={{ marginTop: '0.5rem' }}>
-                <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.map(libellePrerequis).join(', ')}
-              </p>
-            )}
-          </section>
-
           {statut !== 'not_selected' && (
             <section className="ligne-champs">
               {statut === 'completed' && (
@@ -116,7 +117,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
             <section>
               <h3>UE prérequises</h3>
               <div className="liste-ue">
-                {prerequis.map(p => <LigneUE key={p} code={p} sansStatut />)}
+                {prerequis.map(p => <LigneUE key={p} code={p} action="aucune" />)}
               </div>
             </section>
           )}

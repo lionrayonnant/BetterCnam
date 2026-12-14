@@ -111,8 +111,8 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
 
   const notifier = useCallback((n: Omit<Notification, 'id'>) => {
     const id = ++compteur.current;
-    setNotifications(l => [...l, { ...n, id }]);
-    setTimeout(() => setNotifications(l => l.filter(x => x.id !== id)), 6000);
+    setNotifications(l => [...l.slice(-2), { ...n, id }]);
+    setTimeout(() => setNotifications(l => l.filter(x => x.id !== id)), 5000);
   }, []);
   const fermerNotification = useCallback((id: number) => setNotifications(l => l.filter(x => x.id !== id)), []);
 
@@ -133,8 +133,10 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
     nouveaux.forEach(id => enVol.current.add(id));
     enregistrerBadges(nouveaux).then(ids => {
       nouveaux.forEach(id => enVol.current.delete(id));
-      if (ids.length > 3) {
-        notifier({ icone: '🏅', titre: `${ids.length} badges débloqués`, texte: 'Retrouvez-les dans votre profil.' });
+      // Plusieurs badges d'un coup : une seule notification plutôt qu'une pile qui masque l'écran.
+      if (ids.length > 1) {
+        const noms = ids.map(id => BADGES.find(x => x.id === id)?.nom).filter(Boolean);
+        notifier({ icone: '🏅', titre: `${ids.length} badges débloqués`, texte: noms.join(' · ') });
         return;
       }
       for (const id of ids) {

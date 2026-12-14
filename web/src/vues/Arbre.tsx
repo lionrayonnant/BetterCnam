@@ -78,7 +78,8 @@ const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; survol: s
   return (
     <div className="segment-arbre">
       {s.alternatives.length > 1 && (
-        <div className="puces-filtre" role="group" aria-label="Parcours">
+        <div className="puces-filtre" role="group" aria-label="Parcours suivi">
+          <span className="discret" style={{ width: '100%' }}>Parcours suivi :</span>
           {s.alternatives.map((a, i) => (
             <button key={i} type="button" aria-pressed={i === s.choisie} onClick={() => choisir(i)}>
               {a.libelle || `Option ${i + 1}`}
@@ -214,7 +215,7 @@ const Arbre: React.FC = () => {
       <div className="entete-vue">
         <div>
           <h1>Arbre de compétences</h1>
-          <p>{mode === 'programme' ? 'Le programme de votre diplôme, bloc par bloc. Survolez une UE pour voir ses prérequis.' : 'Les thématiques que vous avez travaillées, de la découverte à l\'expertise.'}</p>
+          <p>{mode === 'programme' ? 'Le programme de votre diplôme, bloc par bloc.' : 'Les thématiques que vous avez travaillées, de la découverte à l\'expertise.'}</p>
         </div>
         <div className="segmente" role="group" aria-label="Affichage">
           <button type="button" aria-pressed={mode === 'programme'} onClick={() => setMode('programme')}>Programme</button>
@@ -237,12 +238,15 @@ const Arbre: React.FC = () => {
               ))}
             </div>
           )}
-          <div className="legende" style={{ marginBottom: '0.75rem' }}>
-            <span><i style={{ background: 'var(--vert)' }} />Validée</span>
-            <span><i style={{ background: 'var(--bleu)' }} />En cours</span>
-            <span><i style={{ background: 'var(--ambre)' }} />À faire</span>
-            <span><i style={{ background: 'var(--surface)', border: '1px solid var(--bordure)' }} />Disponible</span>
-            <span><i style={{ background: 'var(--gris-doux)' }} />Prérequis manquants</span>
+          <div className="aide-arbre">
+            <div className="legende">
+              <span><i data-etat="validee" />Validée</span>
+              <span><i data-etat="en_cours" />En cours</span>
+              <span><i data-etat="planifiee" />À faire</span>
+              <span><i />Disponible</span>
+              <span><i data-etat="verrouillee" />Prérequis manquants</span>
+            </div>
+            <span className="discret">Survolez une UE pour afficher ses prérequis.</span>
           </div>
           <VueProgramme ev={ev} />
         </>

@@ -50,13 +50,34 @@ function appliquerTheme(theme: Profil['theme']) {
   }
 }
 
+/** Marque : des jalons reliés, le dernier (l'objectif) en vermillon. */
+export const Logo: React.FC<{ taille?: number }> = ({ taille = 30 }) => (
+  <svg className="logo__marque" width={taille} height={taille} viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="currentColor" />
+    <path d="M7 22 L14 14 L21 18 L25 9" fill="none" stroke="var(--fond)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="7" cy="22" r="2.6" fill="var(--fond)" />
+    <circle cx="14" cy="14" r="2.6" fill="var(--fond)" />
+    <circle cx="21" cy="18" r="2.6" fill="var(--fond)" />
+    <circle cx="25" cy="9" r="3" fill="var(--accent)" stroke="currentColor" strokeWidth="1.2" />
+  </svg>
+);
+
 /** Pastille de niveau : lien vers le profil. */
 const PastilleNiveau: React.FC<{ actif: boolean }> = ({ actif }) => {
   const { niveau } = useApp();
   return (
-    <a className="pastille-niveau" href={lienVue('profil')} aria-current={actif ? 'page' : undefined} title={`${niveau.titre} — ${niveau.xp} XP`}>
+    <a
+      className="pastille-niveau"
+      href={lienVue('profil')}
+      aria-current={actif ? 'page' : undefined}
+      aria-label={`Niveau ${niveau.niveau}, ${niveau.titre} — voir mon profil`}
+      title={`${niveau.titre} — ${niveau.xp} XP`}
+    >
       <span className="pastille-niveau__num">{niveau.niveau}</span>
-      <span className="pastille-niveau__barre"><span style={{ width: `${Math.round(niveau.avancement * 100)}%` }} /></span>
+      <span className="pastille-niveau__texte">
+        Niveau {niveau.niveau}
+        <span className="pastille-niveau__barre"><span style={{ width: `${Math.round(niveau.avancement * 100)}%` }} /></span>
+      </span>
     </a>
   );
 };
@@ -65,11 +86,11 @@ const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean; avecNiveau?: boo
   <header className="barre-haut">
     <div className="barre-haut__contenu">
       <a className="logo" href={lienVue('tableau')}>
-        <span className="logo__marque">Bc</span>
-        <span>BetterCnam</span>
+        <Logo />
+        <span className="logo__nom">Better<b>Cnam</b></span>
       </a>
       <span className="barre-haut__espace" />
-      {enregistrement && <span className="discret" aria-live="polite">Enregistrement…</span>}
+      <span aria-live="polite">{enregistrement && <span className="barre-haut__etat">Enregistrement…</span>}</span>
       <nav className="navigation" aria-label="Navigation principale">
         {NAVIGATION.map(([id, icone, long, court]) => (
           <a key={id} href={lienVue(id)} aria-current={vue === id ? 'page' : undefined}>
