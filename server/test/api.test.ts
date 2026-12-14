@@ -1,7 +1,8 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { creerApp } from '../src/app.ts';
-import { Depot, ouvrirBase } from '../src/db.ts';
+import { DatabaseSync } from 'node:sqlite';
+import { Depot, migrer, ouvrirBase } from '../src/db.ts';
 
 let horloge = 0;
 const maintenant = () => new Date(Date.UTC(2026, 0, 1) + horloge++ * 1000).toISOString();
@@ -149,5 +150,30 @@ describe('Authentification', () => {
     assert.equal((await app.request('/api/etat')).status, 401);
     assert.equal((await app.request('/api/etat', { headers: { Authorization: 'Bearer faux' } })).status, 401);
     assert.equal((await app.request('/api/etat', { headers: { Authorization: 'Bearer secret' } })).status, 200);
+  });
+});
+
+describe('Statuts ajournée et dispensée', () => {
+  it('accepte failed et exempted', async () => {
+    const { app } = nouvelleApp();
+    for (const statut of ['failed', 'exempted']) {
+      const r = await app.request('/api/progression/NFA031', json('PUT', { statut }));
+      assert.equal(r.status, 200);
+      assert.equal((await r.json()).statut, statut);
+    }
+  });
+
+  it('migre une base v1 sans perdre la progression', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(`CREATE TABLE progression (code TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '',
+      statut TEXT NOT NULL CHECK (statut IN ('not_selected','to_do','in_progress','completed')),
+      note REAL, commentaire TEXT, semestre TEXT, maj_le TEXT NOT NULL);
+      INSERT INTO progression VALUES ('NFA031', 'Java', 'completed', 12, NULL, NULL, '2026-01-01');
+      PRAGMA user_version = 1;`);
+    migrer(db);
+    const depot = new Depot(db);
+    assert.equal(depot.entree('NFA031')?.note, 12);
+    assert.equal(depot.majEntree('NFA032', { statut: 'failed' }, false).statut, 'failed');
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 2);
   });
 });

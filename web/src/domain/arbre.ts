@@ -1,7 +1,7 @@
-import type { AlternativeProgramme, Diplome, EntreeProgression, GroupeProgramme, Statut, UE } from '../types';
+import { estStatutValide, type AlternativeProgramme, type Diplome, type EntreeProgression, type GroupeProgramme, type Statut, type UE } from '../types';
 
 /** État d'une UE dans l'arbre de compétences. */
-export type EtatNoeud = 'validee' | 'en_cours' | 'planifiee' | 'disponible' | 'verrouillee';
+export type EtatNoeud = 'validee' | 'en_cours' | 'planifiee' | 'ajournee' | 'disponible' | 'verrouillee';
 
 export interface Contexte {
   progression: Record<string, EntreeProgression>;
@@ -9,7 +9,7 @@ export interface Contexte {
 }
 
 const statut = (ctx: Contexte, code: string): Statut => ctx.progression[code]?.statut ?? 'not_selected';
-export const estValidee = (ctx: Contexte, code: string) => statut(ctx, code) === 'completed';
+export const estValidee = (ctx: Contexte, code: string) => estStatutValide(statut(ctx, code));
 export const ectsUE = (ctx: Contexte, code: string): number => ctx.ues[code]?.ects ?? 0;
 
 /** Groupes de prérequis de l'UE, limités aux UE connues du catalogue. */
@@ -28,7 +28,10 @@ export const libellePrerequis = (g: string[]): string => g.join(' ou ');
 export function etatNoeud(ctx: Contexte, code: string): EtatNoeud {
   switch (statut(ctx, code)) {
     case 'completed':
+    case 'exempted':
       return 'validee';
+    case 'failed':
+      return 'ajournee';
     case 'in_progress':
       return 'en_cours';
     case 'to_do':
@@ -93,7 +96,7 @@ function ectsParStatut(ctx: Contexte, codes: string[]) {
   let enCours = 0;
   for (const c of codes) {
     const s = statut(ctx, c);
-    if (s === 'completed') valides += ectsUE(ctx, c);
+    if (estStatutValide(s)) valides += ectsUE(ctx, c);
     else if (s === 'in_progress') enCours += ectsUE(ctx, c);
   }
   return { valides, enCours };
@@ -225,10 +228,11 @@ const rang = (ects: number): RangCompetence | null =>
 export function competences(ctx: Contexte): Competence[] {
   const parNom = new Map<string, Competence>();
   for (const e of Object.values(ctx.progression)) {
-    if (e.statut !== 'completed' && e.statut !== 'in_progress') continue;
+    const valide = estStatutValide(e.statut);
+    if (!valide && e.statut !== 'in_progress') continue;
     for (const nom of ctx.ues[e.code]?.thematiques ?? []) {
       const c = parNom.get(nom) ?? { nom, validees: [], enCours: [], ects: 0, rang: null };
-      if (e.statut === 'completed') {
+      if (valide) {
         c.validees.push(e.code);
         c.ects += ectsUE(ctx, e.code) || 3;
       } else c.enCours.push(e.code);

@@ -2,7 +2,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export const STATUTS = ['not_selected', 'to_do', 'in_progress', 'completed'] as const;
+/**
+ * failed : ajournée (tentative non réussie, à repasser) ;
+ * exempted : dispensée (VAE, VES, équivalence) — compte comme validée, sans note.
+ */
+export const STATUTS = ['not_selected', 'to_do', 'in_progress', 'completed', 'failed', 'exempted'] as const;
 export type Statut = (typeof STATUTS)[number];
 
 export interface EntreeProgression {
@@ -23,7 +27,8 @@ export interface Evenement {
   creeLe: string;
 }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+const CHECK_STATUT = `CHECK (statut IN (${STATUTS.map(x => `'${x}'`).join(',')}))`;
 
 export function ouvrirBase(chemin: string): DatabaseSync {
   if (chemin !== ':memory:') mkdirSync(dirname(chemin), { recursive: true });
@@ -33,19 +38,34 @@ export function ouvrirBase(chemin: string): DatabaseSync {
   return db;
 }
 
-function migrer(db: DatabaseSync): void {
+export function migrer(db: DatabaseSync): void {
   const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
   if (version >= SCHEMA_VERSION) return;
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS progression (
+  const tableProgression = (nom: string) => `
+    CREATE TABLE IF NOT EXISTS ${nom} (
       code        TEXT PRIMARY KEY,
       nom         TEXT NOT NULL DEFAULT '',
-      statut      TEXT NOT NULL CHECK (statut IN ('not_selected','to_do','in_progress','completed')),
+      statut      TEXT NOT NULL ${CHECK_STATUT},
       note        REAL CHECK (note IS NULL OR (note >= 0 AND note <= 20)),
       commentaire TEXT,
       semestre    TEXT,
       maj_le      TEXT NOT NULL
-    );
+    );`;
+  if (version === 1) {
+    // v2 : statuts « ajournée » et « dispensée ». SQLite ne modifie pas une contrainte CHECK : on recrée la table.
+    db.exec(`
+      BEGIN;
+      ${tableProgression('progression_v2')}
+      INSERT INTO progression_v2 SELECT code, nom, statut, note, commentaire, semestre, maj_le FROM progression;
+      DROP TABLE progression;
+      ALTER TABLE progression_v2 RENAME TO progression;
+      PRAGMA user_version = ${SCHEMA_VERSION};
+      COMMIT;
+    `);
+    return;
+  }
+  db.exec(`
+    ${tableProgression('progression')}
     CREATE TABLE IF NOT EXISTS evenements (
       id       INTEGER PRIMARY KEY AUTOINCREMENT,
       type     TEXT NOT NULL,

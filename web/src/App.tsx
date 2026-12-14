@@ -12,6 +12,7 @@ import Planification from './vues/Planification';
 import Statistiques from './vues/Statistiques';
 import Reglages from './vues/Reglages';
 import VueProfil from './vues/Profil';
+import Diplomes from './vues/Diplomes';
 import Notifications from './components/Notifications';
 import { useApp } from './contexte';
 import type { Profil } from './types';
@@ -33,6 +34,7 @@ const VUES: Record<Vue, React.FC> = {
   statistiques: Statistiques,
   profil: VueProfil,
   reglages: Reglages,
+  diplomes: Diplomes,
 };
 
 const CLE_THEME = 'bettercnam_theme';
@@ -147,7 +149,7 @@ const App: React.FC = () => {
   return (
     <FournisseurApp catalogue={catalogue} donnees={donnees} etat={etat}>
       <div className="coquille">
-        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau />
+        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau={etat.profil.gamification === 'complete'} />
         <main className="principal">
           {erreur && (
             <div className="message message--erreur">

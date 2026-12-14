@@ -6,11 +6,13 @@ Suivez votre parcours au Cnam : UE, diplôme visé, planification des semestres,
 
 - **Tableau de bord** : avancement du diplôme visé en ECTS (par année), UE en cours, prochaines UE accessibles, activité récente.
 - **Catalogue des UE** : plus de 1 100 UE du Cnam, recherche sans accents (code, intitulé, thématique), filtres par statut, département et diplôme. La fiche détaillée de chaque UE affiche les prérequis, objectifs, compétences, diplômes concernés et un lien vers cnam.fr.
-- **Suivi** : statut (à faire, en cours, validée), note, semestre de passage, commentaire. Tout est synchronisé entre vos appareils.
+- **Suivi** : statut (à faire, en cours, validée, ajournée, dispensée), note, semestre de passage, commentaire. Tout est synchronisé entre vos appareils.
 - **Planification** : colonnes par semestre en glisser-déposer et charge en ECTS avec plafond. Des alertes signalent une UE non ouverte ce semestre dans votre centre, un prérequis mal ordonné, une surcharge ou une UE oubliée sur un semestre passé. La **planification automatique** répartit le reste du diplôme et estime votre date de fin.
+- **Comparateur de diplômes** : ce que valent vos UE validées dans chacun des diplômes du Cnam (pourcentage, ECTS restants), pour repérer les passerelles.
+- **Alertes catalogue** : après chaque mise à jour du catalogue, le tableau de bord signale les changements qui touchent vos UE suivies et vos diplômes visés.
 - **Arbre de compétences** : le programme du diplôme bloc par bloc (choix « X ECTS parmi », parcours alternatifs, liens de prérequis), plus une vue des thématiques acquises de la découverte à l'expertise.
 - **Statistiques** : moyenne pondérée par les ECTS, médiane, répartition des notes, ECTS validés par semestre.
-- **Gamification** : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
+- **Gamification** (optionnelle, à activer dans les réglages) : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
 - **Données** : export et import JSON (y compris les exports de l'ancienne version), migration automatique proposée depuis le localStorage de la v1.
 - Thème clair, sombre ou automatique ; interface adaptée au mobile.
 
@@ -77,6 +79,8 @@ Le catalogue (UE, diplômes, ouvertures par centre et semestre) vient de [CnamUE
 npm run update-data                                   # depuis GitHub
 npm run update-data -- --from ../CnamUEScrapper/data  # depuis une copie locale
 ```
+
+Chaque mise à jour compare l'ancien et le nouveau catalogue et enregistre les différences dans `web/public/data/changements.json` (12 dernières mises à jour) : l'application en tire les alertes du tableau de bord.
 
 Committez ensuite `web/public/data/` et redéployez.
 

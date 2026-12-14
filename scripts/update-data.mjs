@@ -10,9 +10,11 @@
 //   ues-details.json  textes longs (prérequis, objectifs, compétences), chargés à la demande
 //   offres.json       ouvertures des UE (centre, semestre, modalités), pour le planificateur
 //   diplomes.json     programmes des diplômes
+//   changements.json  historique des différences entre mises à jour (alertes dans l'application)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ajouterHistorique, diffCatalogue } from './diff-catalogue.mjs';
 
 const SOURCE_DEFAUT = 'https://raw.githubusercontent.com/lionrayonnant/CnamUEScrapper/main/data';
 const DESTINATION = resolve(dirname(fileURLToPath(import.meta.url)), '../web/public/data');
@@ -53,6 +55,26 @@ for (const [code, ue] of Object.entries(ues)) {
 }
 
 await mkdir(DESTINATION, { recursive: true });
+
+const lireLocal = async nom => {
+  try {
+    return JSON.parse(await readFile(resolve(DESTINATION, nom), 'utf-8'));
+  } catch {
+    return null;
+  }
+};
+const [ancienIndex, anciennesOffres, anciensDiplomes, ancienHistorique] = await Promise.all(
+  ['ues.json', 'offres.json', 'diplomes.json', 'changements.json'].map(lireLocal),
+);
+let historique = ancienHistorique?.historique ?? [];
+if (ancienIndex?.ues && ancienIndex.generatedAt !== generatedAt) {
+  const entree = diffCatalogue(
+    { generatedAt: ancienIndex.generatedAt, ues: ancienIndex.ues, offres: anciennesOffres?.offres ?? {}, diplomes: anciensDiplomes?.diplomes ?? {} },
+    { generatedAt, ues: index, offres, diplomes },
+  );
+  historique = ajouterHistorique(historique, entree);
+  if (entree) console.log(`Changements : ${Object.keys(entree.ues).length} UE, ${Object.keys(entree.diplomes).length} diplômes`);
+}
 const ecrire = async (nom, contenu) => {
   const texte = JSON.stringify(contenu);
   await writeFile(resolve(DESTINATION, nom), texte);
@@ -62,4 +84,5 @@ await ecrire('ues.json', { generatedAt, ues: index });
 await ecrire('ues-details.json', { generatedAt, ues: details });
 await ecrire('offres.json', { generatedAt, offres });
 await ecrire('diplomes.json', { generatedAt, diplomes });
+await ecrire('changements.json', { generatedAt, historique });
 console.log(`${Object.keys(index).length} UE, ${Object.keys(diplomes).length} diplômes (catalogue du ${generatedAt})`);

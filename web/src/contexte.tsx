@@ -7,7 +7,7 @@ import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type De
 
 // --------------------------------------------------------------------------- routage
 
-export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages'] as const;
+export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages', 'diplomes'] as const;
 export type Vue = (typeof VUES)[number];
 
 const lireHash = (): { vue: Vue; fiche: string | null } => {
@@ -50,6 +50,8 @@ export interface ValeurApp {
   ouvrirFiche: (code: string) => void;
   fermerFiche: () => void;
   majStatut: (code: string, statut: Statut) => void;
+  /** Faux en mode discret : XP, niveaux et badges masqués (ils restent calculés). */
+  jeu: boolean;
   xp: DetailXP;
   niveau: Niveau;
   serie: { actuelle: number; record: number };
@@ -98,22 +100,26 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
   const majStatut = useCallback((code: string, statut: Statut) => {
     const entree = etat.progression[code];
     // Le semestre de validation est renseigné automatiquement s'il manque.
-    const semestre = statut === 'completed' && !entree?.semestre ? { semestre: semestreDe(new Date()) } : {};
-    majUE(ue(code), { statut, ...semestre });
+    const semestre = (statut === 'completed' || statut === 'failed') && !entree?.semestre ? { semestre: semestreDe(new Date()) } : {};
+    // Une dispense n'a pas de note ; repasser une UE ajournée repart d'une page blanche côté note.
+    const note = statut === 'exempted' || (entree?.statut === 'failed' && statut !== 'failed') ? { note: null } : {};
+    majUE(ue(code), { statut, ...semestre, ...note });
   }, [etat.progression, majUE, ue]);
 
   // ------------------------------------------------------------------ gamification
   const xp = useMemo(() => calculerXP(etat.progression, catalogue.ues, evaluations), [etat.progression, catalogue.ues, evaluations]);
   const niveau = useMemo(() => niveauPourXP(xp.total), [xp.total]);
   const serie = useMemo(() => serieSemaines(etat.evenements), [etat.evenements]);
+  const jeu = etat.profil.gamification === 'complete';
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const compteur = useRef(0);
 
   const notifier = useCallback((n: Omit<Notification, 'id'>) => {
+    if (!jeu) return;
     const id = ++compteur.current;
     setNotifications(l => [...l.slice(-2), { ...n, id }]);
     setTimeout(() => setNotifications(l => l.filter(x => x.id !== id)), 5000);
-  }, []);
+  }, [jeu]);
   const fermerNotification = useCallback((id: number) => setNotifications(l => l.filter(x => x.id !== id)), []);
 
   const obtenus = useMemo(() => badgesObtenus({
@@ -156,10 +162,10 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
 
   const valeur = useMemo<ValeurApp>(
     () => ({
-      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut,
+      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu,
       xp, niveau, serie, notifications, fermerNotification,
     }),
-    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, xp, niveau, serie, notifications, fermerNotification],
+    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu, xp, niveau, serie, notifications, fermerNotification],
   );
   return <ContexteApp.Provider value={valeur}>{children}</ContexteApp.Provider>;
 }

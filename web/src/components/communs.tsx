@@ -7,6 +7,7 @@ export const LIBELLES_ETAT: Record<EtatNoeud, string> = {
   validee: 'Validée',
   en_cours: 'En cours',
   planifiee: 'À faire',
+  ajournee: 'Ajournée',
   disponible: 'Disponible',
   verrouillee: 'Prérequis manquants',
 };
@@ -47,13 +48,25 @@ const OPTIONS: [Statut, string][] = [
   ['completed', 'Validée'],
 ];
 
-/** Sélecteur de statut ; un second clic sur le statut actif retire l'UE du suivi. */
-export const SelecteurStatut: React.FC<{ code: string }> = ({ code }) => {
+/** Issues moins courantes, proposées dans la fiche UE. */
+const OPTIONS_ETENDUES: [Statut, string][] = [...OPTIONS, ['failed', 'Ajournée'], ['exempted', 'Dispensée']];
+
+export const LIBELLES_STATUT: Record<Statut, string> = {
+  not_selected: 'Non suivie',
+  ...(Object.fromEntries(OPTIONS_ETENDUES) as Record<Exclude<Statut, 'not_selected'>, string>),
+};
+
+/**
+ * Sélecteur de statut ; un second clic sur le statut actif retire l'UE du suivi.
+ * « etendu » ajoute Ajournée et Dispensée ; sinon ils n'apparaissent que si l'UE a déjà ce statut.
+ */
+export const SelecteurStatut: React.FC<{ code: string; etendu?: boolean }> = ({ code, etendu }) => {
   const { etat, majStatut } = useApp();
   const actuel = etat.progression[code]?.statut ?? 'not_selected';
+  const options = etendu ? OPTIONS_ETENDUES : OPTIONS_ETENDUES.filter(([s]) => OPTIONS.some(([o]) => o === s) || s === actuel);
   return (
-    <div className="segmente" role="group" aria-label={`Statut de ${code}`}>
-      {OPTIONS.map(([statut, libelle]) => (
+    <div className={`segmente${etendu ? ' segmente--etendu' : ''}`} role="group" aria-label={`Statut de ${code}`}>
+      {options.map(([statut, libelle]) => (
         <button
           key={statut}
           type="button"

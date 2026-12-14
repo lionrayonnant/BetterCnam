@@ -1,4 +1,8 @@
-export type Statut = 'not_selected' | 'to_do' | 'in_progress' | 'completed';
+/** failed : ajournée (à repasser) ; exempted : dispensée (VAE, VES, équivalence), comptée comme validée sans note. */
+export type Statut = 'not_selected' | 'to_do' | 'in_progress' | 'completed' | 'failed' | 'exempted';
+
+/** Statuts qui valident l'UE (ECTS acquis, prérequis satisfaits). */
+export const estStatutValide = (s: Statut | undefined): boolean => s === 'completed' || s === 'exempted';
 
 /** UE du catalogue (data/ues.json, produit par CnamUEScrapper). */
 export interface UE {
@@ -83,6 +87,10 @@ export interface Profil {
   parcours?: Record<string, Record<string, number>>;
   theme?: 'auto' | 'clair' | 'sombre';
   planification?: PreferencesPlanification;
+  /** Date (generatedAt) du dernier changement de catalogue dont l'utilisateur a pris connaissance. */
+  catalogueVuLe?: string;
+  /** « complete » affiche XP, niveaux et badges ; absent ou « discrete » : masqués (par défaut). */
+  gamification?: 'complete' | 'discrete';
   [cle: string]: unknown;
 }
 
