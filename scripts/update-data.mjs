@@ -44,6 +44,7 @@ for (const [code, ue] of Object.entries(ues)) {
   for (const [cle, valeur] of Object.entries(ue)) {
     const vide = valeur === null || valeur === '' || (Array.isArray(valeur) && valeur.length === 0);
     if (vide) continue;
+    if (cle === 'url') continue; // l'application utilise le permalien https://www.cnam.fr/cnam/formation/CODE/0
     if (cle === 'offres') offres[code] = valeur;
     else (CHAMPS_DETAILS.includes(cle) ? long : court)[cle] = valeur;
   }

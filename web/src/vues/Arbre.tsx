@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lienVue, useApp } from '../contexte';
 import {
-  competences, etatNoeud, LIBELLES_RANG, type EtatNoeud, type EvaluationDiplome, type EvaluationGroupe, type EvaluationSegment,
+  competences, etatNoeud, prerequisCites, LIBELLES_RANG, type EtatNoeud, type EvaluationDiplome, type EvaluationGroupe, type EvaluationSegment,
 } from '../domain/arbre';
 import { BarreProgression } from '../components/communs';
 
@@ -18,7 +18,7 @@ const Noeud: React.FC<{ code: string; survol: string | null; setSurvol: (c: stri
   const u = ue(code);
   const e = etatNoeud(ctx, code);
   const note = etat.progression[code]?.note;
-  const lie = survol && (survol === code || ue(survol).prerequisUes?.includes(code) || u.prerequisUes?.includes(survol));
+  const lie = survol && (survol === code || prerequisCites(ctx, survol).includes(code) || prerequisCites(ctx, code).includes(survol));
   return (
     <button
       type="button"
@@ -94,7 +94,7 @@ const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; survol: s
 /** Liens de prérequis entre nœuds visibles, tracés en SVG au-dessus de l'arbre. */
 function useLiens(conteneur: React.RefObject<HTMLDivElement | null>, dependances: unknown[]) {
   const [liens, setLiens] = useState<{ de: string; vers: string; d: string }[]>([]);
-  const { ue } = useApp();
+  const { ctx } = useApp();
   useLayoutEffect(() => {
     const el = conteneur.current;
     if (!el) return;
@@ -104,7 +104,7 @@ function useLiens(conteneur: React.RefObject<HTMLDivElement | null>, dependances
       el.querySelectorAll<HTMLElement>('[data-noeud]').forEach(n => noeuds.set(n.dataset.noeud!, n.getBoundingClientRect()));
       const r: { de: string; vers: string; d: string }[] = [];
       for (const [code, rect] of noeuds) {
-        for (const p of ue(code).prerequisUes ?? []) {
+        for (const p of prerequisCites(ctx, code)) {
           const rp = noeuds.get(p);
           if (!rp) continue;
           let d: string;

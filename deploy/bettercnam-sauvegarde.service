@@ -1,0 +1,14 @@
+[Unit]
+Description=Sauvegarde de la base BetterCnam
+
+[Service]
+Type=oneshot
+User=bettercnam
+Group=bettercnam
+WorkingDirectory=/opt/bettercnam
+EnvironmentFile=-/etc/bettercnam.env
+Environment=BETTERCNAM_DB=/var/lib/bettercnam/bettercnam.sqlite
+Environment=BETTERCNAM_SAUVEGARDES=/var/lib/bettercnam/sauvegardes
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/src/sauvegarde.ts
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bettercnam

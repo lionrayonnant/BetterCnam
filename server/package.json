@@ -1,6 +1,6 @@
 {
   "name": "@bettercnam/server",
-  "version": "2.0.0-dev",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,8 @@
     "start": "node --disable-warning=ExperimentalWarning src/index.ts",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/index.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "sauvegarde": "node --disable-warning=ExperimentalWarning src/sauvegarde.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
