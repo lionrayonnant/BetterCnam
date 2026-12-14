@@ -188,3 +188,45 @@ export function prochainesUEs(ctx: Contexte, ev: EvaluationDiplome, limite = 6):
   }
   return resultat;
 }
+
+// --------------------------------------------------------------------------- compétences
+
+export type RangCompetence = 'decouverte' | 'pratique' | 'maitrise' | 'expertise';
+
+export interface Competence {
+  nom: string;
+  validees: string[];
+  enCours: string[];
+  /** ECTS validés sur cette thématique. */
+  ects: number;
+  rang: RangCompetence | null;
+}
+
+export const LIBELLES_RANG: Record<RangCompetence, string> = {
+  decouverte: 'Découverte',
+  pratique: 'Pratique',
+  maitrise: 'Maîtrise',
+  expertise: 'Expertise',
+};
+
+const rang = (ects: number): RangCompetence | null =>
+  ects >= 24 ? 'expertise' : ects >= 12 ? 'maitrise' : ects >= 6 ? 'pratique' : ects > 0 ? 'decouverte' : null;
+
+/** Compétences (thématiques des UE) acquises ou en cours, de la plus avancée à la moins avancée. */
+export function competences(ctx: Contexte): Competence[] {
+  const parNom = new Map<string, Competence>();
+  for (const e of Object.values(ctx.progression)) {
+    if (e.statut !== 'completed' && e.statut !== 'in_progress') continue;
+    for (const nom of ctx.ues[e.code]?.thematiques ?? []) {
+      const c = parNom.get(nom) ?? { nom, validees: [], enCours: [], ects: 0, rang: null };
+      if (e.statut === 'completed') {
+        c.validees.push(e.code);
+        c.ects += ectsUE(ctx, e.code) || 3;
+      } else c.enCours.push(e.code);
+      parNom.set(nom, c);
+    }
+  }
+  return [...parNom.values()]
+    .map(c => ({ ...c, rang: rang(c.ects) }))
+    .sort((a, b) => b.ects - a.ects || b.enCours.length - a.enCours.length || a.nom.localeCompare(b.nom));
+}
