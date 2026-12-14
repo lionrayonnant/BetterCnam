@@ -3,6 +3,7 @@ import { prochainesUEs } from '../domain/arbre';
 import { moyennePonderee } from '../domain/stats';
 import { BarreProgression, formaterDate, LigneUE } from '../components/communs';
 import type { Evenement } from '../types';
+import { BADGES } from '../domain/gamification';
 
 const LIBELLE_STATUT: Record<string, string> = {
   not_selected: 'retirée du suivi',
@@ -137,7 +138,7 @@ const TableauDeBord: React.FC = () => {
                     ) : null}{' '}
                     {e.type === 'statut' && LIBELLE_STATUT[String(e.donnees.vers)]}
                     {e.type === 'note' && `note : ${e.donnees.note}/20`}
-                    {e.type === 'badge' && `badge obtenu : ${e.donnees.id}`}
+                    {e.type === 'badge' && `badge « ${BADGES.find(b => b.id === e.donnees.id)?.nom ?? String(e.donnees.id)} » obtenu`}
                     {e.type === 'import' && `import de ${e.donnees.ues} UE`}
                     <div className="quand">{formaterDate(e.creeLe)}</div>
                   </div>

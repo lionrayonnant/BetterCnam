@@ -1,12 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Catalogue, Donnees } from './store';
 import type { Etat, Statut, UE } from './types';
 import { evaluerDiplome, type Contexte, type EvaluationDiplome } from './domain/arbre';
 import { semestreDe } from './domain/semestres';
+import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type DetailXP, type Niveau } from './domain/gamification';
 
 // --------------------------------------------------------------------------- routage
 
-export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'reglages'] as const;
+export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages'] as const;
 export type Vue = (typeof VUES)[number];
 
 const lireHash = (): { vue: Vue; fiche: string | null } => {
@@ -30,6 +31,13 @@ export const lienVue = (vue: Vue) => `#/${vue}`;
 
 // --------------------------------------------------------------------------- contexte
 
+export interface Notification {
+  id: number;
+  icone: string;
+  titre: string;
+  texte: string;
+}
+
 export interface ValeurApp {
   catalogue: Catalogue;
   donnees: Donnees;
@@ -42,6 +50,11 @@ export interface ValeurApp {
   ouvrirFiche: (code: string) => void;
   fermerFiche: () => void;
   majStatut: (code: string, statut: Statut) => void;
+  xp: DetailXP;
+  niveau: Niveau;
+  serie: { actuelle: number; record: number };
+  notifications: Notification[];
+  fermerNotification: (id: number) => void;
 }
 
 const ContexteApp = createContext<ValeurApp | null>(null);
@@ -89,9 +102,62 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
     majUE(ue(code), { statut, ...semestre });
   }, [etat.progression, majUE, ue]);
 
+  // ------------------------------------------------------------------ gamification
+  const xp = useMemo(() => calculerXP(etat.progression, catalogue.ues, evaluations), [etat.progression, catalogue.ues, evaluations]);
+  const niveau = useMemo(() => niveauPourXP(xp.total), [xp.total]);
+  const serie = useMemo(() => serieSemaines(etat.evenements), [etat.evenements]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const compteur = useRef(0);
+
+  const notifier = useCallback((n: Omit<Notification, 'id'>) => {
+    const id = ++compteur.current;
+    setNotifications(l => [...l, { ...n, id }]);
+    setTimeout(() => setNotifications(l => l.filter(x => x.id !== id)), 6000);
+  }, []);
+  const fermerNotification = useCallback((id: number) => setNotifications(l => l.filter(x => x.id !== id)), []);
+
+  const obtenus = useMemo(() => badgesObtenus({
+    progression: etat.progression,
+    ues: catalogue.ues,
+    evenements: etat.evenements,
+    evaluations,
+    diplomesVises: etat.profil.diplomes ?? [],
+  }), [etat.progression, etat.evenements, etat.profil.diplomes, catalogue.ues, evaluations]);
+
+  // Enregistre les badges nouvellement mérités ; le serveur indique lesquels sont vraiment nouveaux.
+  const enVol = useRef(new Set<string>());
+  const { enregistrerBadges } = donnees;
+  useEffect(() => {
+    const nouveaux = obtenus.filter(id => !etat.badges[id] && !enVol.current.has(id));
+    if (nouveaux.length === 0) return;
+    nouveaux.forEach(id => enVol.current.add(id));
+    enregistrerBadges(nouveaux).then(ids => {
+      nouveaux.forEach(id => enVol.current.delete(id));
+      if (ids.length > 3) {
+        notifier({ icone: '🏅', titre: `${ids.length} badges débloqués`, texte: 'Retrouvez-les dans votre profil.' });
+        return;
+      }
+      for (const id of ids) {
+        const b = BADGES.find(x => x.id === id);
+        if (b) notifier({ icone: b.icone, titre: `Badge débloqué : ${b.nom}`, texte: b.description });
+      }
+    });
+  }, [obtenus, etat.badges, enregistrerBadges, notifier]);
+
+  const niveauPrecedent = useRef(niveau.niveau);
+  useEffect(() => {
+    if (niveau.niveau > niveauPrecedent.current) {
+      notifier({ icone: '⬆️', titre: `Niveau ${niveau.niveau} atteint !`, texte: `Vous êtes désormais ${niveau.titre}.` });
+    }
+    niveauPrecedent.current = niveau.niveau;
+  }, [niveau.niveau, niveau.titre, notifier]);
+
   const valeur = useMemo<ValeurApp>(
-    () => ({ catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut }),
-    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut],
+    () => ({
+      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut,
+      xp, niveau, serie, notifications, fermerNotification,
+    }),
+    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, xp, niveau, serie, notifications, fermerNotification],
   );
   return <ContexteApp.Provider value={valeur}>{children}</ContexteApp.Provider>;
 }

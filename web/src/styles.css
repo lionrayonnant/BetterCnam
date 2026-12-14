@@ -385,3 +385,34 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .competence[data-rang='maitrise'] .puce { background: var(--vert-doux); color: var(--vert); }
 .competence[data-rang='pratique'] .puce { background: var(--bleu-doux); color: var(--bleu); }
 button.puce { border: none; cursor: pointer; font-family: var(--mono); }
+
+/* --------------------------------------------------------------- gamification */
+
+.pastille-niveau { display: flex; align-items: center; gap: 0.45rem; text-decoration: none; color: var(--texte); padding: 0.25rem 0.6rem 0.25rem 0.25rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); }
+.pastille-niveau:hover, .pastille-niveau[aria-current='page'] { border-color: var(--rouge); }
+.pastille-niveau__num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.85rem; color: #fff; background: linear-gradient(135deg, #f5b301, #e0560b); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
+.pastille-niveau__barre { width: 54px; height: 6px; border-radius: 999px; background: var(--gris-doux); overflow: hidden; }
+.pastille-niveau__barre span { display: block; height: 100%; background: linear-gradient(90deg, #f5b301, #e0560b); border-radius: 999px; transition: width 0.6s; }
+@media (max-width: 860px) { .pastille-niveau__barre { width: 36px; } }
+
+.niveau-carte__ligne { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.medaille { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, #f5b301, #e0560b); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), inset 0 -4px 0 rgba(0, 0, 0, 0.2); flex: none; }
+
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.75rem; }
+.badge { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; background: var(--surface-2); }
+.badge__icone { font-size: 2rem; line-height: 1; filter: grayscale(1); opacity: 0.4; }
+.badge[data-obtenu='true'] { background: var(--surface); border-color: color-mix(in srgb, #f5b301 55%, var(--bordure)); box-shadow: var(--ombre); }
+.badge[data-obtenu='true'] .badge__icone { filter: none; opacity: 1; }
+.badge[data-obtenu='false'] strong { color: var(--texte-2); }
+.badge .barre { width: 100%; }
+
+.tableau-xp { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tableau-xp td, .tableau-xp th { padding: 0.5rem 0; border-bottom: 1px solid var(--bordure); text-align: left; }
+.tableau-xp td:last-child, .tableau-xp th:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.notifications { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; gap: 0.5rem; width: min(360px, calc(100vw - 2rem)); }
+@media (max-width: 860px) { .notifications { bottom: 5rem; } }
+.notification { display: flex; gap: 0.75rem; align-items: center; background: var(--surface); border: 1px solid color-mix(in srgb, #f5b301 60%, var(--bordure)); border-radius: var(--rayon); padding: 0.8rem 0.9rem; box-shadow: var(--ombre-forte); animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.notification__icone { font-size: 1.9rem; animation: tourne 0.8s ease-out; }
+@keyframes pop { from { transform: translateY(20px) scale(0.9); opacity: 0; } }
+@keyframes tourne { from { transform: rotate(-30deg) scale(0.4); } 60% { transform: rotate(10deg) scale(1.2); } }
