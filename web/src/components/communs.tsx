@@ -35,6 +35,15 @@ export const BarreProgression: React.FC<{
 export const PuceEcts: React.FC<{ ects?: number | null }> = ({ ects }) =>
   ects ? <span className="puce puce--ects">{ects} ECTS</span> : null;
 
+/** Origine d'une UE hors catalogue actif : retirée du catalogue Cnam ou ajoutée par l'utilisateur. */
+export const PuceOrigine: React.FC<{ code: string }> = ({ code }) => {
+  const { ue } = useApp();
+  const u = ue(code);
+  if (u.perso) return <span className="puce puce--perso" title="UE ajoutée par vous">Perso</span>;
+  if (u.retiree) return <span className="puce puce--retiree" title="Retirée du catalogue Cnam">Retirée</span>;
+  return null;
+};
+
 export const PuceEtat: React.FC<{ code: string }> = ({ code }) => {
   const { ctx } = useApp();
   const etat = etatNoeud(ctx, code);
@@ -110,6 +119,7 @@ export const LigneUE: React.FC<{ code: string; extra?: React.ReactNode; action?:
         <span className="ligne-ue__meta">
           <span className="code-ue">{code}</span>
           <PuceEcts ects={u.ects} />
+          <PuceOrigine code={code} />
           {afficherPuce && <PuceEtat code={code} />}
           {extra}
         </span>

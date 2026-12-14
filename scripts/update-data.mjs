@@ -11,13 +11,18 @@
 //   offres.json       ouvertures des UE (centre, semestre, modalités), pour le planificateur
 //   diplomes.json     programmes des diplômes
 //   changements.json  historique des différences entre mises à jour (alertes dans l'application)
+//
+// Les UE qui disparaissent du catalogue sont conservées (marquées « retiree ») via
+// scripts/ues-retirees.json, mis à jour à chaque exécution.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ajouterHistorique, diffCatalogue } from './diff-catalogue.mjs';
+import { ajouterRetirees, majRetirees } from './ues-retirees.mjs';
 
 const SOURCE_DEFAUT = 'https://raw.githubusercontent.com/lionrayonnant/CnamUEScrapper/main/data';
 const DESTINATION = resolve(dirname(fileURLToPath(import.meta.url)), '../web/public/data');
+const FICHIER_RETIREES = resolve(dirname(fileURLToPath(import.meta.url)), 'ues-retirees.json');
 const CHAMPS_DETAILS = ['prerequis', 'objectifs', 'competences'];
 
 const args = process.argv.slice(2);
@@ -66,11 +71,15 @@ const lireLocal = async nom => {
 const [ancienIndex, anciennesOffres, anciensDiplomes, ancienHistorique] = await Promise.all(
   ['ues.json', 'offres.json', 'diplomes.json', 'changements.json'].map(lireLocal),
 );
+const retirees = majRetirees(JSON.parse(await readFile(FICHIER_RETIREES, 'utf-8').catch(() => '{}')), ancienIndex, index);
+await writeFile(FICHIER_RETIREES, `${JSON.stringify(retirees, null, 1)}\n`);
+const indexComplet = ajouterRetirees(index, retirees);
+
 let historique = ancienHistorique?.historique ?? [];
 if (ancienIndex?.ues && ancienIndex.generatedAt !== generatedAt) {
   const entree = diffCatalogue(
     { generatedAt: ancienIndex.generatedAt, ues: ancienIndex.ues, offres: anciennesOffres?.offres ?? {}, diplomes: anciensDiplomes?.diplomes ?? {} },
-    { generatedAt, ues: index, offres, diplomes },
+    { generatedAt, ues: indexComplet, offres, diplomes },
   );
   historique = ajouterHistorique(historique, entree);
   if (entree) console.log(`Changements : ${Object.keys(entree.ues).length} UE, ${Object.keys(entree.diplomes).length} diplômes`);
@@ -80,9 +89,9 @@ const ecrire = async (nom, contenu) => {
   await writeFile(resolve(DESTINATION, nom), texte);
   console.log(`${nom.padEnd(18)} ${(texte.length / 1024).toFixed(0).padStart(6)} Ko`);
 };
-await ecrire('ues.json', { generatedAt, ues: index });
+await ecrire('ues.json', { generatedAt, ues: indexComplet });
 await ecrire('ues-details.json', { generatedAt, ues: details });
 await ecrire('offres.json', { generatedAt, offres });
 await ecrire('diplomes.json', { generatedAt, diplomes });
 await ecrire('changements.json', { generatedAt, historique });
-console.log(`${Object.keys(index).length} UE, ${Object.keys(diplomes).length} diplômes (catalogue du ${generatedAt})`);
+console.log(`${Object.keys(index).length} UE (+ ${Object.keys(retirees).length} retirées), ${Object.keys(diplomes).length} diplômes (catalogue du ${generatedAt})`);

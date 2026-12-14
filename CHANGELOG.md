@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 — 2026-12
+
+Un catalogue complet, et vos UE hors catalogue.
+
+### Ajouté
+- **UE personnelles** : « Mes UE › UE personnelle » (ou depuis une recherche sans résultat) crée une UE absente du catalogue (code, intitulé, ECTS, département). Elle est synchronisée avec votre profil, se suit comme les autres et compte dans vos ECTS. Depuis la fiche, on peut la modifier ou la supprimer (le suivi est conservé).
+- **UE retirées du catalogue** : les UE qui disparaissent du catalogue Cnam restent disponibles, marquées « Retirée » (liste versionnée dans `scripts/ues-retirees.json`, initialisée avec les 181 UE du catalogue 2025 absentes en 2026, dont SEC105). Leur fiche permet de compléter l'intitulé et les ECTS.
+- **Catalogue plus complet** : CnamUEScrapper parcourt désormais aussi les diplômes absents de la recherche par UE et récupère la fiche des UE seulement citées dans un programme (via leur permalien) : beaucoup moins d'UE « incomplètes » (ex. CYB202 a désormais prérequis, objectifs et compétences).
+
 ## 2.2.0 — 2026-12
 
 L'outil se recentre sur le parcours : où en suis-je, quel diplôme viser, qu'est-ce qui a changé.

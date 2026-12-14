@@ -80,6 +80,8 @@ npm run update-data                                   # depuis GitHub
 npm run update-data -- --from ../CnamUEScrapper/data  # depuis une copie locale
 ```
 
+Les UE qui disparaissent du catalogue sont conservées, marquées « Retirée » (`scripts/ues-retirees.json`, à commiter avec les données). Les UE absentes du catalogue peuvent aussi être ajoutées depuis l'application (UE personnelles).
+
 Chaque mise à jour compare l'ancien et le nouveau catalogue et enregistre les différences dans `web/public/data/changements.json` (12 dernières mises à jour) : l'application en tire les alertes du tableau de bord.
 
 Committez ensuite `web/public/data/` et redéployez.

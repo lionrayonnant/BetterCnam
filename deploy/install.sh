@@ -19,7 +19,7 @@ install -d -o bettercnam -g bettercnam /var/lib/bettercnam
 
 if [[ "$SOURCE" != "$DEST" ]]; then
   install -d "$DEST"
-  rsync -a --delete --exclude node_modules --exclude data "$SOURCE"/ "$DEST"/
+  rsync -a --delete --exclude node_modules --exclude /data "$SOURCE"/ "$DEST"/
 fi
 [[ -f "$DEST/web/dist/index.html" ]] || { echo "web/dist manquant : lancez « npm run build » avant le déploiement." >&2; exit 1; }
 
@@ -33,10 +33,14 @@ systemctl enable --now bettercnam-sauvegarde.timer
 systemctl enable bettercnam.service
 systemctl restart bettercnam.service
 
-sleep 2
 port=$(sed -n 's/^PORT=//p' /etc/bettercnam.env | tail -1)
 port=${port:-8080}
-code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${port}/api/sante" || true)
+# Le démarrage peut dépasser quelques secondes sur une Pi : on réessaie jusqu'à 15 s.
+for _ in $(seq 15); do
+  sleep 1
+  code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${port}/api/sante" || true)
+  [[ "$code" == 200 || "$code" == 401 ]] && break
+done
 if [[ "$code" == 200 || "$code" == 401 ]]; then
   echo "BetterCnam est démarré : http://$(hostname -I | awk '{print $1}'):${port}"
 else

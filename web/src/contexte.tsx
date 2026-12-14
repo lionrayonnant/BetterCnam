@@ -3,6 +3,7 @@ import type { Catalogue, Donnees } from './store';
 import type { Etat, Statut, UE } from './types';
 import { evaluerDiplome, type Contexte, type EvaluationDiplome } from './domain/arbre';
 import { semestreDe } from './domain/semestres';
+import { fusionnerUEsPerso } from './domain/uesPerso';
 import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type DetailXP, type Niveau } from './domain/gamification';
 
 // --------------------------------------------------------------------------- routage
@@ -39,7 +40,10 @@ export interface Notification {
 }
 
 export interface ValeurApp {
+  /** Catalogue Cnam enrichi des UE personnalisées. */
   catalogue: Catalogue;
+  /** Catalogue Cnam seul (UE retirées comprises). */
+  catalogueCnam: Catalogue;
   donnees: Donnees;
   etat: Etat;
   /** Progression + catalogue, pour les fonctions du domaine. */
@@ -67,12 +71,16 @@ export function useApp(): ValeurApp {
   return v;
 }
 
-export function FournisseurApp({ catalogue, donnees, etat, children }: {
+export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, children }: {
   catalogue: Catalogue;
   donnees: Donnees;
   etat: Etat;
   children: React.ReactNode;
 }) {
+  const catalogue = useMemo<Catalogue>(
+    () => ({ ...catalogueCnam, ues: fusionnerUEsPerso(catalogueCnam.ues, etat.profil.uesPerso) }),
+    [catalogueCnam, etat.profil.uesPerso],
+  );
   const ctx = useMemo<Contexte>(() => ({ progression: etat.progression, ues: catalogue.ues }), [etat.progression, catalogue.ues]);
 
   const evaluations = useMemo(
@@ -162,10 +170,10 @@ export function FournisseurApp({ catalogue, donnees, etat, children }: {
 
   const valeur = useMemo<ValeurApp>(
     () => ({
-      catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu,
+      catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu,
       xp, niveau, serie, notifications, fermerNotification,
     }),
-    [catalogue, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu, xp, niveau, serie, notifications, fermerNotification],
+    [catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu, xp, niveau, serie, notifications, fermerNotification],
   );
   return <ContexteApp.Provider value={valeur}>{children}</ContexteApp.Provider>;
 }

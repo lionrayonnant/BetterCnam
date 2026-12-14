@@ -5,7 +5,8 @@ import { listeSemestres } from '../domain/semestres';
 import { libellePrerequis, prerequisCites, prerequisManquants } from '../domain/arbre';
 import { estStatutValide, type DetailsUE } from '../types';
 import Icone from './Icone';
-import { LigneUE, PuceEcts, SelecteurStatut } from './communs';
+import { LigneUE, PuceEcts, PuceOrigine, SelecteurStatut } from './communs';
+import FormulaireUEPerso from './FormulaireUEPerso';
 
 const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const { ue, etat, ctx, catalogue, donnees, fermerFiche } = useApp();
@@ -15,6 +16,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const [details, setDetails] = useState<DetailsUE | null>(null);
   const semestres = useMemo(() => listeSemestres(), []);
   const panneau = useRef<HTMLElement>(null);
+  const [edition, setEdition] = useState(false);
 
   // Le focus va au panneau (et non au bouton Fermer, qui s'afficherait comme sélectionné).
   useEffect(() => panneau.current?.focus(), []);
@@ -41,6 +43,18 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
     .filter(e => e.type === 'statut' && e.code === code && e.donnees.vers === 'failed')
     .map(e => e.creeLe);
   const maj = (champs: Parameters<typeof donnees.majUE>[1]) => donnees.majUE(u, champs);
+  const enCatalogue = !!catalogue.ues[code] && !u.perso;
+  const surCnam = !u.retiree && (enCatalogue || !!u.incomplet);
+
+  const supprimerPerso = () => {
+    const suivie = statut !== 'not_selected';
+    if (!window.confirm(suivie
+      ? `Supprimer la définition de ${code} ? Votre suivi (statut, note, avis) est conservé.`
+      : `Supprimer l'UE personnelle ${code} ?`)) return;
+    const { [code]: _, ...reste } = etat.profil.uesPerso ?? {};
+    donnees.majProfil({ uesPerso: reste });
+    if (!suivie && !u.retiree && !u.incomplet) fermerFiche();
+  };
 
   return (
     <>
@@ -52,6 +66,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
               <div className="ligne-ue__meta" style={{ marginBottom: '0.35rem' }}>
                 <span className="code-ue">{code}</span>
                 <PuceEcts ects={u.ects} />
+                <PuceOrigine code={code} />
               </div>
               <h2 id="fiche-titre">{u.nom}</h2>
             </div>
@@ -68,6 +83,35 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
         </div>
 
         <div className="panneau__corps">
+          {(u.perso || u.retiree || u.incomplet || !catalogue.ues[code]) && (
+            <section className="message message--info">
+              {u.retiree
+                ? <>Cette UE ne figure plus au catalogue du Cnam{u.vueLe ? ` (présente au moins jusqu'au ${new Date(u.vueLe).toLocaleDateString('fr-FR')})` : ''}. Vous pouvez toujours la suivre.</>
+                : u.perso
+                  ? <>UE personnelle : ajoutée par vous{u.incomplet ? ', en complément de la fiche Cnam' : ''}.</>
+                  : u.incomplet
+                    ? <>Le Cnam ne publie pas de fiche détaillée pour cette UE.</>
+                    : <>Cette UE n'est plus connue du catalogue.</>}
+              {!edition && (
+                <div className="actions">
+                  <button type="button" className="bouton bouton--petit" onClick={() => setEdition(true)}>
+                    {u.perso ? 'Modifier' : 'Compléter (intitulé, ECTS)'}
+                  </button>
+                  {u.perso && (
+                    <button type="button" className="bouton bouton--petit bouton--danger" onClick={supprimerPerso}>
+                      <Icone nom="corbeille" taille={14} /> Supprimer
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+          {edition && (
+            <section>
+              <FormulaireUEPerso code={code} onFermer={() => setEdition(false)} />
+            </section>
+          )}
+
           {statut !== 'not_selected' && (
             <section className="ligne-champs">
               {(statut === 'completed' || statut === 'failed') && (
@@ -182,9 +226,11 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
             </section>
           )}
 
-          <a className="bouton" href={u.url ?? `https://www.cnam.fr/cnam/formation/${code}/0`} target="_blank" rel="noreferrer">
-            Voir la fiche sur cnam.fr <Icone nom="externe" taille={15} />
-          </a>
+          {surCnam && (
+            <a className="bouton" href={u.url ?? `https://www.cnam.fr/cnam/formation/${code}/0`} target="_blank" rel="noreferrer">
+              Voir la fiche sur cnam.fr <Icone nom="externe" taille={15} />
+            </a>
+          )}
         </div>
       </aside>
     </>

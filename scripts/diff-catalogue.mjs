@@ -3,6 +3,8 @@
 
 const CHAMPS_UE = ['nom', 'ects', 'prerequisGroupes'];
 const egal = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Les UE retirées conservées dans l'index comptent comme absentes. */
+const active = ue => (ue && !ue.retiree ? ue : undefined);
 
 /**
  * @param avant  { generatedAt, ues, offres, diplomes } (index tel qu'écrit dans web/public/data)
@@ -12,8 +14,9 @@ const egal = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export function diffCatalogue(avant, apres) {
   const ues = {};
   for (const code of new Set([...Object.keys(avant.ues), ...Object.keys(apres.ues)])) {
-    const a = avant.ues[code];
-    const b = apres.ues[code];
+    const a = active(avant.ues[code]);
+    const b = active(apres.ues[code]);
+    if (!a && !b) continue;
     if (!b) ues[code] = { retiree: true };
     else if (!a) ues[code] = { ajoutee: true };
     else {

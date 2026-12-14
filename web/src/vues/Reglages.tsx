@@ -167,7 +167,8 @@ const THEMES: [NonNullable<Profil['theme']>, string][] = [['auto', 'Automatique'
 const JEU: [NonNullable<Profil['gamification']>, string][] = [['discrete', 'Discrète'], ['complete', 'Complète']];
 
 const Reglages: React.FC = () => {
-  const { etat, donnees, catalogue } = useApp();
+  const { etat, donnees, catalogueCnam: catalogue } = useApp();
+  const retirees = Object.values(catalogue.ues).filter(u => u.retiree).length;
   const theme = etat.profil.theme ?? 'auto';
   const jeu = etat.profil.gamification ?? 'discrete';
   return (
@@ -214,7 +215,7 @@ const Reglages: React.FC = () => {
           <section className="carte">
             <div className="carte__titre">Catalogue</div>
             <p className="discret">
-              {Object.keys(catalogue.ues).length} UE · {Object.keys(catalogue.diplomes).length} diplômes
+              {Object.keys(catalogue.ues).length - retirees} UE{retirees > 0 && ` (+ ${retirees} retirées)`} · {Object.keys(catalogue.diplomes).length} diplômes
               {catalogue.genereLe && ` · mis à jour le ${new Date(catalogue.genereLe).toLocaleDateString('fr-FR')}`}
             </p>
             <p className="discret">Source : catalogue public du Cnam, via CnamUEScrapper.</p>

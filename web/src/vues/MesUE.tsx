@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useApp } from '../contexte';
 import { LigneUE } from '../components/communs';
 import Icone from '../components/Icone';
+import FormulaireUEPerso from '../components/FormulaireUEPerso';
 import type { Statut } from '../types';
 
 type Portee = 'suivi' | 'catalogue';
@@ -30,6 +31,7 @@ const MesUE: React.FC = () => {
   const [departement, setDepartement] = useState('');
   const [dansDiplomes, setDansDiplomes] = useState(false);
   const [limite, setLimite] = useState(PAGE);
+  const [creation, setCreation] = useState<string | null>(null);
   const requete = useDeferredValue(normaliser(recherche.trim()));
 
   const departements = useMemo(
@@ -79,19 +81,37 @@ const MesUE: React.FC = () => {
   };
 
   const suivies = Object.values(etat.progression).filter(e => e.statut !== 'not_selected').length;
+  const auCatalogue = useMemo(() => Object.values(catalogue.ues).filter(u => !u.retiree && !u.perso).length, [catalogue.ues]);
+  const nbPerso = Object.keys(etat.profil.uesPerso ?? {}).length;
 
   return (
     <>
       <div className="entete-vue">
         <div>
           <h1>Unités d'enseignement</h1>
-          <p>{suivies} UE suivies · {Object.keys(catalogue.ues).length} au catalogue</p>
+          <p>{suivies} UE suivies · {auCatalogue} au catalogue{nbPerso > 0 && ` · ${nbPerso} personnelle${nbPerso > 1 ? 's' : ''}`}</p>
         </div>
-        <div className="segmente" role="group" aria-label="Périmètre">
-          <button type="button" aria-pressed={portee === 'suivi'} onClick={() => changerPortee('suivi')}>Mon suivi</button>
-          <button type="button" aria-pressed={portee === 'catalogue'} onClick={() => changerPortee('catalogue')}>Tout le catalogue</button>
+        <div className="entete-vue__actions">
+          <button type="button" className="bouton" onClick={() => setCreation(c => (c === null ? '' : null))} aria-expanded={creation !== null}>
+            <Icone nom="plus" taille={16} /> UE personnelle
+          </button>
+          <div className="segmente" role="group" aria-label="Périmètre">
+            <button type="button" aria-pressed={portee === 'suivi'} onClick={() => changerPortee('suivi')}>Mon suivi</button>
+            <button type="button" aria-pressed={portee === 'catalogue'} onClick={() => changerPortee('catalogue')}>Tout le catalogue</button>
+          </div>
         </div>
       </div>
+
+      {creation !== null && (
+        <section className="carte" style={{ marginBottom: '1rem' }}>
+          <div className="carte__titre">Ajouter une UE personnelle</div>
+          <p className="discret" style={{ marginBottom: '0.75rem' }}>
+            Pour une UE absente du catalogue : ancienne UE, UE d'un autre établissement, projet ou stage. Les UE retirées
+            du catalogue Cnam (ex. SEC105) sont déjà disponibles dans « Tout le catalogue ».
+          </p>
+          <FormulaireUEPerso key={creation} codeSuggere={creation} onFermer={() => setCreation(null)} />
+        </section>
+      )}
 
       <div className="carte">
         <div className="filtres">
@@ -142,6 +162,13 @@ const MesUE: React.FC = () => {
               <div>
                 <button className="bouton bouton--principal" onClick={() => changerPortee('catalogue')}>
                   <Icone nom="recherche" taille={16} /> {recherche.trim() ? `Chercher « ${recherche.trim()} » dans le catalogue` : 'Parcourir le catalogue'}
+                </button>
+              </div>
+            )}
+            {portee === 'catalogue' && recherche.trim() && (
+              <div>
+                <button className="bouton" onClick={() => setCreation(/^[a-z]{2,5}\s?\d{2,4}[a-z]?$/i.test(recherche.trim()) ? recherche.trim() : '')}>
+                  <Icone nom="plus" taille={16} /> L'ajouter comme UE personnelle
                 </button>
               </div>
             )}
