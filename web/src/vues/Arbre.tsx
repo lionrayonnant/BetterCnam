@@ -52,7 +52,7 @@ const Groupe: React.FC<{ g: EvaluationGroupe; survol: string | null; setSurvol: 
   return (
     <div className="bloc" data-complet={g.complet} data-imbrique={imbrique}>
       <div className="bloc__entete">
-        <span className="bloc__titre">{g.complet && '✅ '}{titre}</span>
+        <span className="bloc__titre">{g.complet && '✓ '}{titre}</span>
         <span className="discret">{g.valides}/{g.requis} ECTS</span>
       </div>
       <BarreProgression valides={g.valides} enCours={g.enCours} total={g.requis} taille="fine" libelle={titre} />
@@ -169,7 +169,7 @@ const VueProgramme: React.FC<{ ev: EvaluationDiplome }> = ({ ev }) => {
       {ev.annees.map(a => (
         <section key={a.nom} className="arbre__annee" aria-label={a.nom}>
           <header className="arbre__annee-entete">
-            <h2>{a.complet && '🏆 '}{a.nom}</h2>
+            <h2>{a.complet && '✓ '}{a.nom}</h2>
             <span className="discret">{a.valides}/{a.requis} ECTS</span>
           </header>
           {a.segments.map(s => <Segment key={s.cle} ev={ev} s={s} survol={survol} setSurvol={setSurvol} />)}

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.0 — 2026-12
+
+Identité visuelle sobre, alignée sur Matinale : lisibilité et données d'abord.
+
+### Modifié
+- **Police du système** à la place de Fraunces, Inter et JetBrains Mono (paquets `@fontsource` retirés) ; chiffres tabulaires partout pour aligner les colonnes.
+- **Palette papier chaud** (clair et sombre), accent rouille réservé aux liens, actions et onglet actif ; couleurs d'état réservées au statut des UE.
+- **Sections séparées par des filets** au lieu de cartes encadrées et ombrées ; onglets et filtres en liens texte soulignés ; barre du haut sans flou.
+- **Graphiques plats** : barres de progression sans hachures, histogramme des notes monochrome (seules les notes < 10 en rouge).
+- Emojis décoratifs remplacés par des signes typographiques (arbre, activité récente, planification) ; animations « pop » des notifications et niveaux supprimées.
+
+### Ajouté
+- Test des contrastes (`web/src/styles.test.ts`) : textes et couleurs d'état ≥ 4,5:1 dans chaque thème.
+
 ## 2.3.0 — 2026-12
 
 Un catalogue complet, et vos UE hors catalogue.
