@@ -5,11 +5,11 @@ import { estStatutValide } from '../types';
 
 const TRANCHES: [string, number, number, string][] = [
   ['< 10', 0, 10, 'var(--rouge)'],
-  ['10–11', 10, 12, 'var(--ambre)'],
-  ['12–13', 12, 14, 'var(--bleu)'],
-  ['14–15', 14, 16, 'var(--violet)'],
-  ['16–17', 16, 18, 'var(--vert)'],
-  ['18–20', 18, 21, 'var(--vert)'],
+  ['10–11', 10, 12, 'var(--texte-2)'],
+  ['12–13', 12, 14, 'var(--texte-2)'],
+  ['14–15', 14, 16, 'var(--texte-2)'],
+  ['16–17', 16, 18, 'var(--texte-2)'],
+  ['18–20', 18, 21, 'var(--texte-2)'],
 ];
 
 const Histogramme: React.FC<{ donnees: { libelle: string; valeur: number; couleur?: string; detail?: string }[]; unite?: string }> = ({ donnees, unite = '' }) => {

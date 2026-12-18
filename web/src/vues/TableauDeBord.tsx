@@ -17,10 +17,10 @@ const LIBELLE_STATUT: Record<string, string> = {
 };
 
 const ICONE_EVENEMENT = (e: Evenement): string => {
-  if (e.type === 'badge') return '🏅';
-  if (e.type === 'import') return '📥';
-  if (e.type === 'note') return '📝';
-  return ({ completed: '✅', exempted: '✅', failed: '↻', in_progress: '📖', to_do: '📌', not_selected: '➖' } as Record<string, string>)[String(e.donnees.vers)] ?? '•';
+  if (e.type === 'badge') return '★';
+  if (e.type === 'import') return '↓';
+  if (e.type === 'note') return '✎';
+  return ({ completed: '✓', exempted: '✓', failed: '↻', in_progress: '▸', to_do: '○', not_selected: '–' } as Record<string, string>)[String(e.donnees.vers)] ?? '•';
 };
 
 const TableauDeBord: React.FC = () => {
@@ -78,7 +78,7 @@ const TableauDeBord: React.FC = () => {
             <div className="legende" style={{ justifyContent: 'space-between' }}>
               <span>
                 <strong style={{ color: 'var(--texte)' }}>{ev.valides} / {ev.requis} ECTS</strong>&nbsp;validés
-                {ev.complet && ' · 🎓 programme complet !'}
+                {ev.complet && ' · programme complet'}
               </span>
               <span style={{ gap: '1rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><i className="barre-valide" />validés</span>
@@ -140,7 +140,7 @@ const TableauDeBord: React.FC = () => {
           {evaluations.length === 0 ? (
             <p className="vide">Choisissez un diplôme pour obtenir des suggestions.</p>
           ) : prochaines.length === 0 ? (
-            <p className="vide">Rien à proposer : tout est en cours ou validé 🎉</p>
+            <p className="vide">Rien à proposer : tout est en cours ou validé.</p>
           ) : (
             <div className="liste-ue">{prochaines.map(c => <LigneUE key={c} code={c} action="ajouter" />)}</div>
           )}

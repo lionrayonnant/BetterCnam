@@ -198,7 +198,7 @@ const Planification: React.FC = () => {
           ) : (
             <>
               <p>
-                {restantes.length === 0 ? 'Toutes les UE nécessaires sont validées ou en cours 🎉' : (
+                {restantes.length === 0 ? 'Toutes les UE nécessaires sont validées ou en cours.' : (
                   <>Il reste <strong>{restantes.length} UE</strong> ({restantes.reduce((s, c) => s + (ue(c).ects ?? 0), 0)} ECTS) pour {evaluations.length > 1 ? 'vos diplômes' : 'votre diplôme'}.</>
                 )}
               </p>
@@ -216,7 +216,7 @@ const Planification: React.FC = () => {
           <div className="carte__titre">À vérifier ({alertes.length})</div>
           {alertes.slice(0, 12).map((a, i) => (
             <div key={i} className="alerte-ligne">
-              <span aria-hidden="true">{a.type === 'surcharge' ? '🏋️' : a.type === 'prerequis' ? '🔗' : a.type === 'passe' ? '⏰' : '🚫'}</span>
+              <span aria-hidden="true">⚠</span>
               <span>{a.message}</span>
             </div>
           ))}
