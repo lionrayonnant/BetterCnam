@@ -2,6 +2,9 @@
 
 ## Non publié
 
+### Ajouté
+- **Année d'entrée** par diplôme (réglages) : les années précédentes ne sont ni affichées, ni comptées, ni planifiées. La licence informatique (LG02501A) commence en L3 par défaut, avec l'expérience prévue pour les admis directs.
+
 ### Corrigé
 - **Diplômes d'ingénieur en informatique** : « 4 UE dans au moins 3 domaines de compétences » est évalué comme un seul choix de 24 ECTS (auparavant un bloc impossible à remplir, plus 5 domaines tous obligatoires). « Trois UE à choisir » se remplit jusqu'à 18 ECTS. Chaque année compte bien 60 ECTS. La planification automatique suit la même règle.
 - Quand un choix est satisfait, les domaines et UE restants sont grisés « Non nécessaire » et ne sont plus proposés.

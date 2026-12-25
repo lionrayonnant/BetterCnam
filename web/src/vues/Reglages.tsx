@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { lienVue, useApp } from '../contexte';
 import { api } from '../api';
+import { anneeEntree, titreAnnee } from '../domain/programme';
 import Icone from '../components/Icone';
 import type { Profil } from '../types';
 
@@ -53,6 +54,19 @@ const ChoixDiplomes: React.FC = () => {
               Retirer
             </button>
           </div>
+          {ev.diplome.annees.length > 1 && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <label className="etiquette" htmlFor={`entree-${ev.diplome.code}`}>Je suis entré(e) en</label>
+              <select
+                id={`entree-${ev.diplome.code}`}
+                className="champ"
+                value={anneeEntree(ev.diplome.code, etat.profil.entrees)}
+                onChange={e => donnees.majProfil({ entrees: { ...etat.profil.entrees, [ev.diplome.code]: Number(e.target.value) } })}
+              >
+                {ev.diplome.annees.map((a, i) => <option key={i} value={i}>{titreAnnee(a.nom)}</option>)}
+              </select>
+            </div>
+          )}
           {ev.annees.flatMap(a => a.segments.filter(s => s.alternatives.length > 1).map(s => (
             <div key={s.cle} style={{ marginTop: '0.75rem' }}>
               <label className="etiquette" htmlFor={`parcours-${ev.diplome.code}-${s.cle}`}>{a.nom} — parcours suivi</label>

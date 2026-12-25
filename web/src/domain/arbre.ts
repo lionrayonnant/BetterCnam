@@ -162,14 +162,18 @@ export const uesAlternative = (a: AlternativeProgramme, codeDiplome?: string): s
 /**
  * Évalue un diplôme. `choix` associe à chaque segment à alternatives (« annee/segment ») l'index
  * de l'alternative suivie ; à défaut, on retient l'alternative la plus avancée.
+ * `entree` : index de la première année suivie ; les précédentes sont ignorées.
  */
-export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<string, number> = {}): EvaluationDiplome {
+export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<string, number> = {}, entree = 0): EvaluationDiplome {
   const ues: string[] = [];
-  const annees = diplome.annees.map((annee, ia): EvaluationAnnee => {
-    const segments = annee.segments.map((segment, is): EvaluationSegment => {
+  const annees = diplome.annees.map((annee, ia) => ({ annee, ia })).slice(entree).map(({ annee, ia }): EvaluationAnnee => {
+    const segments = annee.segments.map((brut, is): EvaluationSegment => {
+      // Entrée directe : la variante prévue pour ce cas s'impose, sans choix à faire.
+      const directe = entree > 0 ? brut.alternatives.find(a => /admis directement/i.test(a.libelle)) : undefined;
+      const segment = directe ? { alternatives: [directe] } : brut;
       const cle = `${ia}/${is}`;
       const evaluations = segment.alternatives.map(a => groupesAlternative(a, diplome.code).map(g => evaluerGroupe(ctx, g)));
-      const explicite = choix[cle] !== undefined && choix[cle] < segment.alternatives.length;
+      const explicite = !directe && choix[cle] !== undefined && choix[cle] < segment.alternatives.length;
       let choisie = explicite ? choix[cle] : 0;
       if (!explicite) {
         const avancement = evaluations.map(gs => somme(gs.map(g => g.valides + g.enCours / 2)));

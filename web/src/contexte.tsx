@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Catalogue, Donnees } from './store';
 import type { Etat, Statut, UE } from './types';
 import { evaluerDiplome, type Contexte, type EvaluationDiplome } from './domain/arbre';
+import { anneeEntree } from './domain/programme';
 import { semestreDe } from './domain/semestres';
 import { fusionnerUEsPerso } from './domain/uesPerso';
 import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type DetailXP, type Niveau } from './domain/gamification';
@@ -87,8 +88,8 @@ export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, childr
     () => (etat.profil.diplomes ?? [])
       .map(code => catalogue.diplomes[code])
       .filter(Boolean)
-      .map(d => evaluerDiplome(ctx, d, etat.profil.parcours?.[d.code])),
-    [ctx, catalogue.diplomes, etat.profil.diplomes, etat.profil.parcours],
+      .map(d => evaluerDiplome(ctx, d, etat.profil.parcours?.[d.code], anneeEntree(d.code, etat.profil.entrees))),
+    [ctx, catalogue.diplomes, etat.profil.diplomes, etat.profil.parcours, etat.profil.entrees],
   );
 
   const ue = useCallback((code: string): UE =>

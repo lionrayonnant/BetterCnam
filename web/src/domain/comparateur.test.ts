@@ -16,7 +16,7 @@ const ctx = (progression: Record<string, 'completed' | 'exempted' | 'in_progress
 
 describe('comparerDiplomes', () => {
   it('classe par avancement et liste les UE qui comptent', () => {
-    const r = comparerDiplomes(ctx({ NFA031: 'completed', MVA003: 'exempted' }), [licence, petit]);
+    const r = comparerDiplomes(ctx({ NFA031: 'completed', MVA003: 'exempted' }), [licence, petit], {}, false, { LG02501A: 0 });
     expect(r.map(c => c.evaluation.diplome.code)).toEqual(['CC01', licence.code]);
     expect(r[0].uesComptees).toEqual(['NFA031']);
     expect(r[0].restants).toBe(petit.ects! - ues.NFA031.ects!);

@@ -52,6 +52,13 @@ export function normaliserGroupes(groupes: GroupeProgramme[]): GroupeProgramme[]
  */
 const DOMAINES = 'domaines';
 const SECTIONS: Record<string, { titre: string; ues: string[] }[]> = {
+  // Licence informatique générale (L3)
+  LG02501A: [
+    { titre: 'Tronc commun', ues: ['UTC501', 'UTC502', 'UTC503', 'UTC504', 'UTC505', 'TED001'] },
+    { titre: DOMAINES, ues: [] },
+    { titre: 'Management et anglais', ues: ['GDN100', 'ANG320'] },
+    { titre: 'Expérience professionnelle', ues: ['UAAL0S', 'UAAL0T'] },
+  ],
   // Ingénieur informatique, parcours Cybersécurité
   CYC9106A: [
     { titre: 'Tronc commun', ues: ['UTC501', 'UTC502', 'UTC503', 'UTC504', 'UTC505', 'TED001'] },
@@ -79,9 +86,9 @@ export function decouper(groupes: GroupeProgramme[], codeDiplome: string): Group
     if (ues.length) resultat.push({ type: 'obligatoire', libelle: s.titre, ues });
     for (const g of groupes) {
       if (g.type !== 'choix' || places.has(g)) continue;
-      if (s.titre === DOMAINES ? g.regle : g.ues?.some(c => s.ues.includes(c))) {
+      if (s.titre === DOMAINES ? g.sousGroupes : g.ues?.some(c => s.ues.includes(c))) {
         places.add(g);
-        resultat.push(g.regle ? g : { ...g, libelle: s.titre });
+        resultat.push(g.sousGroupes ? g : { ...g, libelle: s.titre });
       }
     }
   }
@@ -89,6 +96,12 @@ export function decouper(groupes: GroupeProgramme[], codeDiplome: string): Group
   if (autres.length) resultat.push({ type: 'obligatoire', libelle: '', ues: autres });
   return [...resultat, ...groupes.filter(g => g.type === 'choix' && !places.has(g))];
 }
+
+/** Années d'entrée par défaut : licence informatique suivie depuis la L3, après un bac+2. */
+const ENTREES: Record<string, number> = { LG02501A: 2 };
+
+export const anneeEntree = (codeDiplome: string, entrees: Record<string, number> = {}): number =>
+  entrees[codeDiplome] ?? ENTREES[codeDiplome] ?? 0;
 
 const cache = new WeakMap<AlternativeProgramme, GroupeProgramme[]>();
 

@@ -89,11 +89,13 @@ const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; utiles: U
 };
 
 const Programme: React.FC<{ ev: EvaluationDiplome }> = ({ ev }) => {
-  const { ctx } = useApp();
+  const { ctx, evaluations } = useApp();
   const utiles = useMemo(() => utilePour(ctx, ev), [ctx, ev]);
   const [enTete, parcours] = ev.diplome.intitule.split(/\s+parcours\s+/i);
   const actuelle = ev.annees.findIndex(a => !a.complet);
-  const enCours = Object.values(ctx.progression).filter(e => e.statut === 'in_progress').map(e => e.code);
+  // Une UE d'un autre diplôme visé s'affiche là-bas ; hors de tout diplôme, elle reste visible ici.
+  const enCours = Object.values(ctx.progression).filter(e => e.statut === 'in_progress').map(e => e.code)
+    .filter(c => ev.ues.includes(c) || !evaluations.some(x => x.ues.includes(c)));
   return (
     <>
       <div className="entete-vue">
@@ -129,8 +131,12 @@ const Programme: React.FC<{ ev: EvaluationDiplome }> = ({ ev }) => {
 
 /** Accueil : où en est le diplôme, ce qui est en cours et ce qu'il reste à valider. */
 const Parcours: React.FC = () => {
-  const { evaluations } = useApp();
-  const [index, setIndex] = useState(0);
+  const { evaluations, ctx } = useApp();
+  // À l'ouverture : le diplôme qui a des UE en cours, sinon le premier inachevé.
+  const [index, setIndex] = useState(() => {
+    const actif = evaluations.findIndex(ev => ev.ues.some(c => ctx.progression[c]?.statut === 'in_progress'));
+    return Math.max(0, actif >= 0 ? actif : evaluations.findIndex(ev => !ev.complet));
+  });
   const ev = evaluations[Math.min(index, evaluations.length - 1)];
   return (
     <>

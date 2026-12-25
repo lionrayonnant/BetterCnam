@@ -1,4 +1,5 @@
 import type { Diplome } from '../types';
+import { anneeEntree } from './programme';
 import { estValidee, evaluerDiplome, type Contexte, type EvaluationDiplome } from './arbre';
 
 export interface Comparaison {
@@ -18,10 +19,11 @@ export function comparerDiplomes(
   diplomes: Diplome[],
   parcours: Record<string, Record<string, number>> = {},
   tous = false,
+  entrees?: Record<string, number>,
 ): Comparaison[] {
   return diplomes
     .map((d): Comparaison => {
-      const evaluation = evaluerDiplome(ctx, d, parcours[d.code]);
+      const evaluation = evaluerDiplome(ctx, d, parcours[d.code], anneeEntree(d.code, entrees));
       return {
         evaluation,
         restants: Math.max(0, evaluation.requis - evaluation.valides),

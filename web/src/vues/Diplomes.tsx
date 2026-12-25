@@ -26,8 +26,8 @@ const Diplomes: React.FC = () => {
   );
 
   const comparaisons = useMemo(
-    () => comparerDiplomes(ctx, Object.values(catalogue.diplomes), etat.profil.parcours, tous),
-    [ctx, catalogue.diplomes, etat.profil.parcours, tous],
+    () => comparerDiplomes(ctx, Object.values(catalogue.diplomes), etat.profil.parcours, tous, etat.profil.entrees),
+    [ctx, catalogue.diplomes, etat.profil.parcours, etat.profil.entrees, tous],
   );
 
   const resultats = useMemo(() => {

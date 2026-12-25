@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { evaluerDiplome, utilePour, type Contexte } from './arbre';
 import { uesRestantes } from './planification';
-import { decouper, titreAnnee, titreGroupe } from './programme';
+import { anneeEntree, decouper, titreAnnee, titreGroupe } from './programme';
 import type { Diplome, Statut, UE } from '../types';
 
 const lire = (f: string) => JSON.parse(readFileSync(new URL(`../../public/data/${f}`, import.meta.url), 'utf8'));
@@ -61,6 +61,25 @@ describe('diplôme d\'ingénieur en informatique', () => {
     const plan = uesRestantes({ ...partiel, offres: {}, prefs: {} }, evaluerDiplome(partiel, ia)).filter(c => superflues.includes(c));
     expect(plan).toHaveLength(2);
     expect(domaines(ctx(['RCP105', 'RCP101', ...plan])).complet).toBe(true);
+  });
+});
+
+describe('licence commencée en L3', () => {
+  const licence = liste<Diplome>(lire('diplomes.json').diplomes).find(d => d.code === 'LG02501A')!;
+
+  it('ne garde que la L3, avec l\'expérience des admis directs', () => {
+    // Un ancien choix explicite de la variante « L1, L2, L3 » ne doit pas l'emporter.
+    const ev = evaluerDiplome(ctx([]), licence, { '2/1': 0 }, anneeEntree('LG02501A'));
+    expect(ev.annees.map(a => a.nom)).toEqual(['L3']);
+    expect(ev.ues).toContain('UAAL0T');
+    expect(ev.annees[0].segments.flatMap(s => s.groupes.map(g => titreGroupe(g.groupe))))
+      .toEqual(['Tronc commun', '3 domaines de compétences', 'Management et anglais', 'Expérience professionnelle']);
+    for (const c of ['UAAL0S', 'NFA031', 'NFA008']) expect(ev.ues).not.toContain(c);
+  });
+
+  it('l\'année d\'entrée se change dans les réglages', () => {
+    expect(evaluerDiplome(ctx([]), licence, {}, anneeEntree('LG02501A', { LG02501A: 0 })).annees).toHaveLength(3);
+    expect(anneeEntree('CYC9106A')).toBe(0);
   });
 });
 

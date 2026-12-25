@@ -100,6 +100,8 @@ export interface Profil {
   diplomes?: string[];
   /** Parcours choisi pour chaque segment à alternatives : { diplome: { "annee/segment": indexAlternative } } */
   parcours?: Record<string, Record<string, number>>;
+  /** Année d'entrée dans chaque diplôme (index) : les précédentes ne sont ni affichées ni comptées. */
+  entrees?: Record<string, number>;
   theme?: 'auto' | 'clair' | 'sombre';
   planification?: PreferencesPlanification;
   /** Date (generatedAt) du dernier changement de catalogue dont l'utilisateur a pris connaissance. */
