@@ -5,9 +5,8 @@ import EcranConnexion from './components/EcranConnexion';
 import BanniereMigration from './components/BanniereMigration';
 import FicheUE from './components/FicheUE';
 import Icone, { type NomIcone } from './components/Icone';
-import TableauDeBord from './vues/TableauDeBord';
+import Parcours from './vues/Parcours';
 import MesUE from './vues/MesUE';
-import Arbre from './vues/Arbre';
 import Planification from './vues/Planification';
 import Statistiques from './vues/Statistiques';
 import Reglages from './vues/Reglages';
@@ -18,18 +17,15 @@ import { useApp } from './contexte';
 import type { Profil } from './types';
 import './styles.css';
 
-const NAVIGATION: [Vue, NomIcone, string, string][] = [
-  ['tableau', 'tableau', 'Tableau de bord', 'Accueil'],
-  ['ues', 'liste', 'Mes UE', 'UE'],
-  ['arbre', 'arbre', 'Arbre', 'Arbre'],
-  ['planification', 'calendrier', 'Planification', 'Planning'],
-  ['statistiques', 'stats', 'Statistiques', 'Stats'],
+const NAVIGATION: [Vue, NomIcone, string][] = [
+  ['parcours', 'arbre', 'Parcours'],
+  ['ues', 'liste', 'Mes UE'],
+  ['planification', 'calendrier', 'Planning'],
 ];
 
 const VUES: Record<Vue, React.FC> = {
-  tableau: TableauDeBord,
+  parcours: Parcours,
   ues: MesUE,
-  arbre: Arbre,
   planification: Planification,
   statistiques: Statistiques,
   profil: VueProfil,
@@ -52,7 +48,7 @@ function appliquerTheme(theme: Profil['theme']) {
   }
 }
 
-/** Marque : des jalons reliés, le dernier (l'objectif) en vermillon. */
+/** Marque : des jalons reliés, le dernier (l'objectif) en couleur. */
 export const Logo: React.FC<{ taille?: number }> = ({ taille = 30 }) => (
   <svg className="logo__marque" width={taille} height={taille} viewBox="0 0 32 32" aria-hidden="true">
     <rect width="32" height="32" rx="8" fill="currentColor" />
@@ -87,18 +83,17 @@ const PastilleNiveau: React.FC<{ actif: boolean }> = ({ actif }) => {
 const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean; avecNiveau?: boolean }> = ({ vue, enregistrement, avecNiveau }) => (
   <header className="barre-haut">
     <div className="barre-haut__contenu">
-      <a className="logo" href={lienVue('tableau')}>
+      <a className="logo" href={lienVue('parcours')}>
         <Logo />
         <span className="logo__nom">Better<b>Cnam</b></span>
       </a>
       <span className="barre-haut__espace" />
       <span aria-live="polite">{enregistrement && <span className="barre-haut__etat">Enregistrement…</span>}</span>
       <nav className="navigation" aria-label="Navigation principale">
-        {NAVIGATION.map(([id, icone, long, court]) => (
+        {NAVIGATION.map(([id, icone, libelle]) => (
           <a key={id} href={lienVue(id)} aria-current={vue === id ? 'page' : undefined}>
             <Icone nom={icone} />
-            <span className="libelle-long">{long}</span>
-            <span className="libelle-court">{court}</span>
+            <span>{libelle}</span>
           </a>
         ))}
       </nav>

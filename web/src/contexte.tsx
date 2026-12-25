@@ -8,12 +8,12 @@ import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type De
 
 // --------------------------------------------------------------------------- routage
 
-export const VUES = ['tableau', 'ues', 'arbre', 'planification', 'statistiques', 'profil', 'reglages', 'diplomes'] as const;
+export const VUES = ['parcours', 'ues', 'planification', 'statistiques', 'profil', 'reglages', 'diplomes'] as const;
 export type Vue = (typeof VUES)[number];
 
 const lireHash = (): { vue: Vue; fiche: string | null } => {
   const [chemin, requete] = window.location.hash.replace(/^#\/?/, '').split('?');
-  const vue = (VUES as readonly string[]).includes(chemin) ? (chemin as Vue) : 'tableau';
+  const vue = (VUES as readonly string[]).includes(chemin) ? (chemin as Vue) : 'parcours';
   const fiche = new URLSearchParams(requete).get('ue');
   return { vue, fiche };
 };

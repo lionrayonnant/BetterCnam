@@ -121,7 +121,7 @@ const Diplomes: React.FC = () => {
                           <Icone nom="externe" taille={14} />
                         </a>
                         {vise
-                          ? <a className="bouton bouton--petit" href={lienVue('arbre')}>Visé · voir l'arbre</a>
+                          ? <a className="bouton bouton--petit" href={lienVue('parcours')}>Visé · voir le parcours</a>
                           : <button type="button" className="bouton bouton--petit" onClick={() => viser(d.code)}>Viser ce diplôme</button>}
                       </span>
                     </div>

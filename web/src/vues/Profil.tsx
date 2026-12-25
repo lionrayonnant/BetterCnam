@@ -50,7 +50,7 @@ const Profil: React.FC = () => {
               </p>
             </div>
           </div>
-          <BarreProgression valides={niveau.xp - niveau.debut} total={niveau.suivant - niveau.debut} taille="epaisse" libelle="Progression du niveau" />
+          <BarreProgression valides={niveau.xp - niveau.debut} total={niveau.suivant - niveau.debut} libelle="Progression du niveau" />
         </section>
 
         <section className="carte">
@@ -86,7 +86,7 @@ const Profil: React.FC = () => {
                   <span className="puce puce--validee">obtenu le {new Date(le).toLocaleDateString('fr-FR')}</span>
                 ) : objectif > 1 ? (
                   <>
-                    <BarreProgression valides={v} total={objectif} taille="fine" libelle={b.nom} />
+                    <BarreProgression valides={v} total={objectif} libelle={b.nom} />
                     <span className="discret">{v} / {objectif}</span>
                   </>
                 ) : null}

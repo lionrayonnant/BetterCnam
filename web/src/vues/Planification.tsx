@@ -6,8 +6,7 @@ import {
   semestreSuivant, sequenceSemestres, uesRestantes, type ContextePlan, type ResultatPlanification,
 } from '../domain/planification';
 import { ordreSemestre, semestreDe } from '../domain/semestres';
-import { BarreProgression, PuceEcts } from '../components/communs';
-import Icone from '../components/Icone';
+import { PuceEcts } from '../components/communs';
 import type { Offre, PreferencesPlanification } from '../types';
 
 const A_PLANIFIER = '';
@@ -65,7 +64,15 @@ const Planification: React.FC = () => {
   const charge = useMemo(() => chargeParSemestre(cp, affectations), [cp, affectations]);
   const alertesParUE = useMemo(() => {
     const m = new Map<string, string[]>();
-    for (const a of alertes) if (a.code) m.set(a.code, [...(m.get(a.code) ?? []), a.message]);
+    const ajouter = (code: string, texte: string) => m.set(code, [...(m.get(code) ?? []), texte]);
+    for (const a of alertes) {
+      if (a.type === 'fermee') ajouter(a.code!, 'Non ouverte ce semestre');
+      if (a.type === 'passe') ajouter(a.code!, 'Semestre déjà passé');
+    }
+    // Un seul message par UE pour tous ses prérequis.
+    for (const code of new Set(alertes.filter(a => a.type === 'prerequis').map(a => a.code!))) {
+      ajouter(code, `À valider avant : ${alertes.filter(a => a.type === 'prerequis' && a.code === code).map(a => a.prerequis).join(', ')}`);
+    }
     return m;
   }, [alertes]);
 
@@ -118,13 +125,11 @@ const Planification: React.FC = () => {
         <div className="ligne-ue__meta">
           <span className="code-ue">{code}</span>
           <PuceEcts ects={u.ects} />
-          {enCours && <span className="puce puce--en_cours">en cours</span>}
-          {propose && <span className="puce puce--planifiee">proposée</span>}
         </div>
         <button type="button" className="carte-ue__nom" onClick={() => ouvrirFiche(code)} title={u.nom}>{u.nom}</button>
-        {messages.map(m => <span key={m} className="carte-ue__alerte">⚠ {m}</span>)}
+        {messages.map(m => <span key={m} className="carte-ue__alerte">{m}</span>)}
         <div className="carte-ue__pied">
-          <span>{offres ? `Ouverture : ${resumeOuverture(offres[code], prefs) ?? 'non renseignée'}` : ''}</span>
+          <span>{offres && resumeOuverture(offres[code], prefs)}</span>
           {!enCours && !proposition && (
             <select value={affectations[code] ?? A_PLANIFIER} onChange={e => deplacer(code, e.target.value)} aria-label={`Déplacer ${code} vers un semestre`} title="Déplacer vers…">
               <option value={A_PLANIFIER}>À planifier</option>
@@ -155,84 +160,55 @@ const Planification: React.FC = () => {
     <>
       <div className="entete-vue">
         <div>
-          <h1>Planification</h1>
-          <p>Glissez vos UE d'un semestre à l'autre, ou laissez BetterCnam proposer un planning.</p>
+          <h1>Planning</h1>
+          {evaluations.length > 0 && (
+            <p>
+              {restantes.length === 0
+                ? 'Toutes les UE nécessaires sont validées ou en cours.'
+                : `Il reste ${restantes.length} UE, ${restantes.reduce((t, c) => t + (ue(c).ects ?? 0), 0)} ECTS.`}
+            </p>
+          )}
         </div>
+        {!proposition && restantes.length > 0 && (
+          <button className="bouton bouton--principal" onClick={proposer} disabled={!offres}>Proposer un planning</button>
+        )}
       </div>
 
-      <div className="grille grille--2" style={{ marginBottom: '1rem', alignItems: 'start' }}>
-        <section className="carte">
-          <div className="carte__titre">Mes contraintes</div>
-          <Preferences prefs={prefs} centres={centres} />
-          {offres && centres.length === 0 && (
-            <p className="discret">Les ouvertures des UE ne sont pas installées : lancez <code>npm run update-data</code>.</p>
+      {proposition && (
+        <section className="message message--info">
+          <p>
+            <strong>{Object.keys(proposition.affectations).length} UE</strong> réparties
+            {proposition.fin && <>, fin estimée au <strong>{proposition.fin}</strong></>}. Rien n'est enregistré avant de l'appliquer.
+          </p>
+          {proposition.nonPlacees.length > 0 && (
+            <p>Impossible de placer {proposition.nonPlacees.join(', ')} : jamais ouvertes avec vos contraintes, ou prérequis en boucle.</p>
           )}
-        </section>
-
-        <section className="carte">
-          <div className="carte__titre">Planification automatique</div>
-          {evaluations.length === 0 ? (
-            <p className="discret">Choisissez un diplôme dans les réglages pour planifier automatiquement les UE qui restent.</p>
-          ) : proposition ? (
-            <>
-              <p>
-                <strong>{Object.keys(proposition.affectations).length} UE</strong> réparties
-                {proposition.fin && <> : fin estimée au <strong>{proposition.fin}</strong></>}.
-              </p>
-              {proposition.nonPlacees.length > 0 && (
-                <p className="discret" style={{ color: 'var(--ambre)' }}>
-                  ⚠ Impossible de placer : {proposition.nonPlacees.join(', ')} (jamais ouvertes avec vos contraintes ou prérequis en boucle).
-                </p>
-              )}
-              {proposition.horsSemestres.length > 0 && (
-                <p className="discret">
-                  À valider en parallèle, hors semestres de cours : {proposition.horsSemestres.map(c => `${c} (${ue(c).nom}${ue(c).ects ? `, ${ue(c).ects} ECTS` : ''})`).join(', ')}.
-                </p>
-              )}
-              <p className="discret">Les UE proposées apparaissent en pointillés ci-dessous : vérifiez-les avant d'appliquer.</p>
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                <button className="bouton bouton--principal" onClick={appliquer}><Icone nom="check" taille={16} /> Appliquer ce planning</button>
-                <button className="bouton" onClick={() => setProposition(null)}>Annuler</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>
-                {restantes.length === 0 ? 'Toutes les UE nécessaires sont validées ou en cours.' : (
-                  <>Il reste <strong>{restantes.length} UE</strong> ({restantes.reduce((s, c) => s + (ue(c).ects ?? 0), 0)} ECTS) pour {evaluations.length > 1 ? 'vos diplômes' : 'votre diplôme'}.</>
-                )}
-              </p>
-              <p className="discret">Le planning part du semestre {semestreSuivant(courant)} et respecte votre plafond de {plafond} ECTS.</p>
-              <button className="bouton bouton--principal" style={{ marginTop: '0.75rem' }} onClick={proposer} disabled={!offres || restantes.length === 0}>
-                <Icone nom="eclair" taille={16} /> Proposer un planning
-              </button>
-            </>
+          {proposition.horsSemestres.length > 0 && (
+            <p>Hors semestres de cours : {proposition.horsSemestres.map(c => `${ue(c).nom} (${c})`).join(', ')}.</p>
           )}
-        </section>
-      </div>
-
-      {alertes.length > 0 && (
-        <section className="carte" style={{ marginBottom: '1rem' }}>
-          <div className="carte__titre">À vérifier ({alertes.length})</div>
-          {alertes.slice(0, 12).map((a, i) => (
-            <div key={i} className="alerte-ligne">
-              <span aria-hidden="true">⚠</span>
-              <span>{a.message}</span>
-            </div>
-          ))}
-          {alertes.length > 12 && <p className="discret">… et {alertes.length - 12} autres.</p>}
+          <div className="actions">
+            <button className="bouton bouton--principal" onClick={appliquer}>Appliquer</button>
+            <button className="bouton" onClick={() => setProposition(null)}>Annuler</button>
+          </div>
         </section>
       )}
 
+      <details className="contraintes">
+        <summary>{prefs.centre ?? 'Tous les centres'} · {plafond} ECTS max par semestre{prefs.distanceSeulement && ' · à distance'}</summary>
+        <Preferences prefs={prefs} centres={centres} />
+        {offres && centres.length === 0 && (
+          <p className="discret">Les ouvertures des UE ne sont pas installées : lancez <code>npm run update-data</code>.</p>
+        )}
+      </details>
+
       <div className="plan">
-        <div className="colonne" {...zone(A_PLANIFIER)}>
+        {nonPlanifiees.length > 0 && <div className="colonne" {...zone(A_PLANIFIER)}>
           <div className="colonne__entete">
             <span className="colonne__titre">À planifier</span>
             <span className="discret">{nonPlanifiees.length} UE</span>
           </div>
-          {nonPlanifiees.length === 0 && <div className="colonne__vide">Rien à planifier. Ajoutez des UE « À faire » depuis le catalogue.</div>}
           {nonPlanifiees.map(carte)}
-        </div>
+        </div>}
         {colonnes.map(s => {
           const codes = Object.entries(affectations).filter(([, x]) => x === s).map(([c]) => c);
           const ects = charge.get(s) ?? 0;
@@ -241,12 +217,7 @@ const Planification: React.FC = () => {
             <div key={s} className="colonne" data-courant={s === courant} data-passe={passe} {...zone(s)}>
               <div className="colonne__entete">
                 <span className="colonne__titre">{s}</span>
-                <span className="discret">{s === courant ? 'en cours' : passe ? 'passé' : ''}</span>
-              </div>
-              <BarreProgression valides={ects} total={plafond} taille="fine" libelle={`Charge ${s}`} surcharge={ects > plafond} />
-              <div className="charge" data-surcharge={ects > plafond}>
-                <span>Charge</span>
-                <span>{ects} / {plafond} ECTS</span>
+                <span className="charge" data-surcharge={ects > plafond}>{ects > 0 && `${ects} ECTS`}{ects > plafond && ', trop chargé'}</span>
               </div>
               {codes.map(carte)}
               {codes.length === 0 && <div className="colonne__vide">Glissez une UE ici</div>}

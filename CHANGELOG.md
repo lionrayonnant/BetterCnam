@@ -7,9 +7,16 @@
 - Quand un choix est satisfait, les domaines et UE restants sont grisés « Non nécessaire » et ne sont plus proposés.
 
 ### Modifié
-- **Arbre plus lisible** : années l'une sous l'autre et repliables, domaines en colonnes, longues listes repliées, prérequis manquants écrits sur l'UE, survol sans estomper le reste.
-- **Parcours Cybersécurité (CYC9106A)** : blocs nommés (tronc commun, cœur cybersécurité, compétences de l'ingénieur…).
-- Les UE indiquent les UE obligatoires qu'elles préparent (« Prépare CYB108, CYB201 »).
+- **Trois onglets au lieu de cinq** : Parcours (remplace le tableau de bord et l'arbre), Mes UE, Planning. Les statistiques s'ouvrent depuis la moyenne dans Mes UE, le comparateur depuis les réglages.
+- **Parcours** : seule l'année en cours est dépliée, les blocs terminés tiennent sur une ligne, et un choix ne montre que les UE retenues (les autres options sont à un clic). Chaque UE indique ses prérequis manquants et les UE obligatoires qu'elle prépare.
+- **Mes UE** : uniquement les UE suivies. Le catalogue n'apparaît que dans les résultats de recherche, UE du diplôme d'abord.
+- **Planning** : contraintes repliées, une seule alerte par UE.
+- **Fiche UE** : thématiques, département et liste des autres diplômes retirés.
+- **Couleurs** : fond neutre, bleu pour l'action et « en cours », vert pour le validé, gris pour le reste.
+- **Parcours Cybersécurité (CYC9106A)** : blocs regroupés et nommés.
+
+### Retiré
+- Indicateurs, activité récente et suggestions du tableau de bord, vue « Compétences », liens tracés entre UE, filtres par statut et département.
 
 ## 2.4.0 — 2026-12
 

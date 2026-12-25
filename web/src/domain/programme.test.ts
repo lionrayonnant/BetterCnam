@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { evaluerDiplome, prochainesUEs, utilePour, type Contexte } from './arbre';
+import { evaluerDiplome, utilePour, type Contexte } from './arbre';
 import { uesRestantes } from './planification';
 import { decouper, titreAnnee, titreGroupe } from './programme';
 import type { Diplome, Statut, UE } from '../types';
@@ -54,11 +54,9 @@ describe('diplôme d\'ingénieur en informatique', () => {
     expect(g).toMatchObject({ requis: 18, valides: 18, complet: true });
   });
 
-  it('ne propose ni ne planifie d\'UE superflue', () => {
+  it('ne planifie pas d\'UE superflue', () => {
     const complet = ctx(['RCP105', 'RCP101', 'NFP122', 'NFE108']);
     const superflues = domaines(complet).sousGroupes!.flatMap(s => s.groupe.ues ?? []);
-    expect(prochainesUEs(complet, evaluerDiplome(complet, ia), 50).filter(c => superflues.includes(c))).toEqual([]);
-
     const partiel = ctx(['RCP105', 'RCP101']);
     const plan = uesRestantes({ ...partiel, offres: {}, prefs: {} }, evaluerDiplome(partiel, ia)).filter(c => superflues.includes(c));
     expect(plan).toHaveLength(2);
@@ -72,10 +70,9 @@ describe('parcours Cybersécurité', () => {
   it('nomme tous les blocs', () => {
     const titres = evaluerDiplome(ctx([]), cyber).annees.map(a => a.segments[0].groupes.map(g => titreGroupe(g.groupe)));
     expect(titres).toEqual([
-      ['Tronc commun', '4 UE dans au moins 3 domaines de compétences', 'Compétences de l\'ingénieur', 'Expérience professionnelle et mémoire'],
-      ['Admission à l\'école d\'ingénieur', 'Anglais : une UE au choix', 'Cœur cybersécurité', 'Ouverture : 6 crédits au choix',
-        'Compétences de l\'ingénieur', 'Expérience professionnelle et mémoire'],
-      ['Cœur cybersécurité', 'Expérience professionnelle et mémoire'],
+      ['Tronc commun', '4 UE dans au moins 3 domaines de compétences', 'Métier d\'ingénieur et expérience'],
+      ['Cœur cybersécurité', 'Anglais : une UE au choix', 'Ouverture : 6 crédits au choix', 'Métier d\'ingénieur et expérience'],
+      ['Cœur cybersécurité', 'Métier d\'ingénieur et expérience'],
     ]);
   });
 

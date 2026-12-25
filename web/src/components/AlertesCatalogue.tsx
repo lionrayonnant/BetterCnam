@@ -3,7 +3,7 @@ import { useApp } from '../contexte';
 import { chargerChangements } from '../store';
 import { alertesCatalogue, type ChangementCatalogue } from '../domain/changements';
 
-/** Carte du tableau de bord : changements du catalogue qui touchent les UE suivies ou les diplômes visés. */
+/** Encart de l'accueil : changements du catalogue qui touchent les UE suivies ou les diplômes visés. */
 const AlertesCatalogue: React.FC = () => {
   const { etat, catalogue, donnees, ouvrirFiche } = useApp();
   const [historique, setHistorique] = useState<ChangementCatalogue[]>([]);
@@ -24,11 +24,8 @@ const AlertesCatalogue: React.FC = () => {
 
   const dernier = historique.reduce((m, h) => (h.au > m ? h.au : m), '');
   return (
-    <section className="carte carte--alerte" aria-labelledby="alertes-catalogue">
-      <div className="carte__titre">
-        <span id="alertes-catalogue">Le catalogue du Cnam a changé</span>
-        <span>{new Date(dernier).toLocaleDateString('fr-FR')}</span>
-      </div>
+    <details className="message message--info">
+      <summary>Le catalogue du Cnam a changé pour vous ({alertes.length})</summary>
       <ul className="alertes-catalogue">
         {alertes.map(a => (
           <li key={`${a.type}-${a.code}`}>
@@ -46,7 +43,7 @@ const AlertesCatalogue: React.FC = () => {
       <button type="button" className="bouton bouton--petit" onClick={() => donnees.majProfil({ catalogueVuLe: dernier })}>
         J'ai pris connaissance
       </button>
-    </section>
+    </details>
   );
 };
 

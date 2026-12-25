@@ -1,16 +1,15 @@
 # BetterCnam
 
-Suivez votre parcours au Cnam : UE, diplôme visé, planification des semestres, arbre de compétences et un peu de jeu pour garder le rythme. L'application est auto-hébergée, par exemple sur une Raspberry Pi chez vous, et vos données ne quittent pas votre serveur.
+Suivez votre parcours au Cnam : UE, diplôme visé, planification des semestres. L'application est auto-hébergée, par exemple sur une Raspberry Pi chez vous, et vos données ne quittent pas votre serveur.
 
 ## Fonctionnalités
 
-- **Tableau de bord** : avancement du diplôme visé en ECTS (par année), UE en cours, prochaines UE accessibles, activité récente.
-- **Catalogue des UE** : plus de 1 100 UE du Cnam, recherche sans accents (code, intitulé, thématique), filtres par statut, département et diplôme. La fiche détaillée de chaque UE affiche les prérequis, objectifs, compétences, diplômes concernés et un lien vers cnam.fr.
+- **Parcours** : avancement du diplôme visé en ECTS, UE en cours, puis le programme année par année et bloc par bloc (choix « X ECTS parmi », domaines de compétences, prérequis). Seules vos UE et ce qu'il reste à valider sont affichés.
+- **Mes UE** : les UE que vous suivez. La recherche (code, intitulé, thématique, sans accents) porte aussi sur le catalogue du Cnam. La fiche de chaque UE affiche prérequis, objectifs, compétences et un lien vers cnam.fr.
 - **Suivi** : statut (à faire, en cours, validée, ajournée, dispensée), note, semestre de passage, commentaire. Tout est synchronisé entre vos appareils.
 - **Planification** : colonnes par semestre en glisser-déposer et charge en ECTS avec plafond. Des alertes signalent une UE non ouverte ce semestre dans votre centre, un prérequis mal ordonné, une surcharge ou une UE oubliée sur un semestre passé. La **planification automatique** répartit le reste du diplôme et estime votre date de fin.
 - **Comparateur de diplômes** : ce que valent vos UE validées dans chacun des diplômes du Cnam (pourcentage, ECTS restants), pour repérer les passerelles.
-- **Alertes catalogue** : après chaque mise à jour du catalogue, le tableau de bord signale les changements qui touchent vos UE suivies et vos diplômes visés.
-- **Arbre de compétences** : le programme du diplôme bloc par bloc (choix « X ECTS parmi », parcours alternatifs, liens de prérequis), plus une vue des thématiques acquises de la découverte à l'expertise.
+- **Alertes catalogue** : après chaque mise à jour du catalogue, l'accueil signale les changements qui touchent vos UE suivies et vos diplômes visés.
 - **Statistiques** : moyenne pondérée par les ECTS, médiane, répartition des notes, ECTS validés par semestre.
 - **Gamification** (optionnelle, à activer dans les réglages) : XP (pondérée par les ECTS et la note), niveaux et titres, 18 badges, série de semaines d'activité.
 - **Données** : export et import JSON (y compris les exports de l'ancienne version), migration automatique proposée depuis le localStorage de la v1.
@@ -82,7 +81,7 @@ npm run update-data -- --from ../CnamUEScrapper/data  # depuis une copie locale
 
 Les UE qui disparaissent du catalogue sont conservées, marquées « Retirée » (`scripts/ues-retirees.json`, à commiter avec les données). Les UE absentes du catalogue peuvent aussi être ajoutées depuis l'application (UE personnelles).
 
-Chaque mise à jour compare l'ancien et le nouveau catalogue et enregistre les différences dans `web/public/data/changements.json` (12 dernières mises à jour) : l'application en tire les alertes du tableau de bord.
+Chaque mise à jour compare l'ancien et le nouveau catalogue et enregistre les différences dans `web/public/data/changements.json` (12 dernières mises à jour) : l'application en tire les alertes de l'accueil.
 
 Committez ensuite `web/public/data/` et redéployez.
 
@@ -91,7 +90,7 @@ Committez ensuite `web/public/data/` et redéployez.
 ```text
 web/      React 18 + TypeScript, Vite. Aucune dépendance d'interface externe.
   src/domain/   logique métier pure et testée : évaluation des programmes, planification, XP et badges, statistiques
-  src/vues/     tableau de bord, UE, arbre, planification, statistiques, profil, réglages
+  src/vues/     parcours, UE, planification, statistiques, profil, réglages
   public/data/  catalogue : ues.json (index), ues-details.json et offres.json (chargés à la demande), diplomes.json
 server/   Node ≥ 22.18 (TypeScript exécuté nativement) + Hono + node:sqlite
   src/db.ts     schéma et accès SQLite : progression, journal d'événements, profil, badges

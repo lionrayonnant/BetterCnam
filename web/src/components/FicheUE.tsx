@@ -37,8 +37,6 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
 
   const prerequis = prerequisCites(ctx, code);
   const manquants = prerequisManquants(ctx, code);
-  const diplomes = (u.diplomes ?? []).map(d => catalogue.diplomes[d]).filter(Boolean);
-  const vises = new Set(etat.profil.diplomes ?? []);
   const ajournements = etat.evenements
     .filter(e => e.type === 'statut' && e.code === code && e.donnees.vers === 'failed')
     .map(e => e.creeLe);
@@ -74,7 +72,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
               <Icone nom="fermer" />
             </button>
           </div>
-          <SelecteurStatut code={code} etendu />
+          <SelecteurStatut code={code} />
           {manquants.length > 0 && !estStatutValide(statut) && (
             <p className="alerte-prerequis">
               <Icone nom="cadenas" taille={14} /> Prérequis non validés : {manquants.map(libellePrerequis).join(', ')}
@@ -162,17 +160,11 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
             </section>
           )}
 
-          <section className="ligne-ue__meta">
-            {u.nature && <span className="puce">{u.nature}</span>}
-            {u.duree && <span className="puce">{u.duree}</span>}
-            {u.departement && <span className="puce">{u.departement}</span>}
-          </section>
-
           {prerequis.length > 0 && (
             <section>
               <h3>UE prérequises</h3>
               <div className="liste-ue">
-                {prerequis.map(p => <LigneUE key={p} code={p} action="aucune" />)}
+                {prerequis.map(p => <LigneUE key={p} code={p} />)}
               </div>
             </section>
           )}
@@ -202,28 +194,6 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
                 </section>
               )}
             </>
-          )}
-
-          {u.thematiques && u.thematiques.length > 0 && (
-            <section>
-              <h3>Thématiques</h3>
-              <div className="ligne-ue__meta">
-                {u.thematiques.map(t => <span key={t} className="puce">{t}</span>)}
-              </div>
-            </section>
-          )}
-
-          {diplomes.length > 0 && (
-            <section>
-              <h3>Diplômes contenant cette UE</h3>
-              <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
-                {diplomes.map(d => (
-                  <li key={d.code} style={{ marginBottom: '0.25rem' }}>
-                    {d.intitule} {vises.has(d.code) && <span className="puce puce--validee">visé</span>}
-                  </li>
-                ))}
-              </ul>
-            </section>
           )}
 
           {surCnam && (

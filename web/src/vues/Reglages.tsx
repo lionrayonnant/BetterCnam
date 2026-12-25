@@ -40,7 +40,7 @@ const ChoixDiplomes: React.FC = () => {
   return (
     <>
       {evaluations.map(ev => (
-        <div key={ev.diplome.code} className="carte" style={{ background: 'var(--surface-2)', marginBottom: '0.75rem' }}>
+        <div key={ev.diplome.code} style={{ marginBottom: '1.25rem' }}>
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
             <div style={{ flex: 1 }}>
               <strong>{ev.diplome.intitule}</strong>

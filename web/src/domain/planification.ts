@@ -113,6 +113,8 @@ export interface Alerte {
   code?: string;
   semestre: string;
   message: string;
+  /** Prérequis en cause (type « prerequis »). */
+  prerequis?: string;
 }
 
 /** Affectations (UE → semestre) des UE suivies non validées. */
@@ -142,7 +144,7 @@ export function alertesPlan(c: ContextePlan, affectations = affectationsActuelle
       if (planifiees.some(sp => ordreSemestre(sp) < ordreSemestre(s))) continue;
       const libelle = libellePrerequis(g);
       alertes.push({
-        type: 'prerequis', code, semestre: s,
+        type: 'prerequis', code, semestre: s, prerequis: libelle,
         message: planifiees.length
           ? `${libelle} (prérequis de ${code}) est planifiée au même semestre ou après`
           : `${libelle}, prérequis de ${code}, n'est ni validée ni planifiée`,

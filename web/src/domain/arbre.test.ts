@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/licence-informatique.json';
-import { competences, etatNoeud, evaluerDiplome, groupesComplets, prochainesUEs, type Contexte } from './arbre';
+import { etatNoeud, evaluerDiplome, groupesComplets, type Contexte } from './arbre';
 import type { Diplome, EntreeProgression, Statut, UE } from '../types';
 
 const diplome = fixture.diplome as Diplome;
@@ -91,37 +91,5 @@ describe('evaluerDiplome', () => {
     expect(compose.valides).toBe(18);
     expect(compose.complet).toBe(true);
     expect(compose.sousGroupes?.filter(s => s.complet)).toHaveLength(3);
-  });
-});
-
-describe('prochainesUEs', () => {
-  it('propose les UE disponibles du programme en sautant les verrouillées', () => {
-    const c = ctx({ MVA003: 'completed' });
-    const prochaines = prochainesUEs(c, evaluerDiplome(c, diplome), 3);
-    expect(prochaines).toEqual(['NFA031', 'NFA004', 'MVA004']);
-  });
-});
-
-describe('competences', () => {
-  it('agrège les thématiques des UE suivies', () => {
-    const c: Contexte = {
-      ues: {
-        A: { code: 'A', nom: 'a', ects: 6, thematiques: ['Java', 'Algorithmique'] },
-        B: { code: 'B', nom: 'b', ects: 6, thematiques: ['Java'] },
-        C: { code: 'C', nom: 'c', ects: 4, thematiques: ['Réseau'] },
-        D: { code: 'D', nom: 'd', ects: 6, thematiques: ['Cloud'] },
-      },
-      progression: {
-        A: { code: 'A', nom: 'a', statut: 'completed' },
-        B: { code: 'B', nom: 'b', statut: 'completed' },
-        C: { code: 'C', nom: 'c', statut: 'in_progress' },
-        D: { code: 'D', nom: 'd', statut: 'to_do' },
-      },
-    };
-    const r = competences(c);
-    expect(r.map(x => x.nom)).toEqual(['Java', 'Algorithmique', 'Réseau']);
-    expect(r[0]).toMatchObject({ ects: 12, rang: 'maitrise', validees: ['A', 'B'] });
-    expect(r[1].rang).toBe('pratique');
-    expect(r[2]).toMatchObject({ rang: null, enCours: ['C'] });
   });
 });

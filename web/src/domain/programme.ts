@@ -50,34 +50,44 @@ export function normaliserGroupes(groupes: GroupeProgramme[]): GroupeProgramme[]
  * Découpage sur mesure d'un parcours : le catalogue n'y donne que des listes « UE obligatoires » anonymes.
  * Une UE absente d'ici (programme modifié) reste affichée dans un bloc « UE obligatoires ».
  */
+const DOMAINES = 'domaines';
 const SECTIONS: Record<string, { titre: string; ues: string[] }[]> = {
   // Ingénieur informatique, parcours Cybersécurité
   CYC9106A: [
-    { titre: 'Admission à l\'école d\'ingénieur', ues: ['UAAD91'] },
     { titre: 'Tronc commun', ues: ['UTC501', 'UTC502', 'UTC503', 'UTC504', 'UTC505', 'TED001'] },
+    { titre: DOMAINES, ues: [] },
     { titre: 'Cœur cybersécurité', ues: ['RSX112', 'CYB103', 'CYB108', 'CYB201', 'CYB202', 'SMB215'] },
     { titre: 'Anglais : une UE au choix', ues: ['ANG100', 'ANG330'] },
     { titre: 'Ouverture : 6 crédits au choix', ues: ['NTA101', 'CFA109', 'DSY101', 'DRS101'] },
-    { titre: 'Compétences de l\'ingénieur', ues: ['ENG210', 'ENG251', 'ENG261', 'ENG270', 'MSE212', 'UA2B30'] },
-    { titre: 'Expérience professionnelle et mémoire', ues: ['UAEP05', 'UAEP06', 'UAEP07', 'UAM91C'] },
+    {
+      titre: 'Métier d\'ingénieur et expérience',
+      ues: ['UAAD91', 'ENG210', 'ENG251', 'ENG261', 'ENG270', 'MSE212', 'UA2B30', 'UAEP05', 'UAEP06', 'UAEP07', 'UAM91C'],
+    },
   ],
 };
 
+/** Regroupe et ordonne les groupes d'un segment selon les sections du parcours, s'il en a. */
 export function decouper(groupes: GroupeProgramme[], codeDiplome: string): GroupeProgramme[] {
   const sections = SECTIONS[codeDiplome];
   if (!sections) return groupes;
-  return groupes.flatMap((g): GroupeProgramme[] => {
-    const ues = g.ues ?? [];
-    if (g.type === 'choix') {
-      const section = sections.find(s => ues.some(c => s.ues.includes(c)));
-      return [section ? { ...g, libelle: section.titre } : g];
+  const resultat: GroupeProgramme[] = [];
+  const places = new Set<GroupeProgramme>();
+  const connues = new Set(sections.flatMap(s => s.ues));
+  const obligatoires = groupes.filter(g => g.type === 'obligatoire').flatMap(g => g.ues ?? []);
+  for (const s of sections) {
+    const ues = s.ues.filter(c => obligatoires.includes(c));
+    if (ues.length) resultat.push({ type: 'obligatoire', libelle: s.titre, ues });
+    for (const g of groupes) {
+      if (g.type !== 'choix' || places.has(g)) continue;
+      if (s.titre === DOMAINES ? g.regle : g.ues?.some(c => s.ues.includes(c))) {
+        places.add(g);
+        resultat.push(g.regle ? g : { ...g, libelle: s.titre });
+      }
     }
-    const connues = new Set(sections.flatMap(s => s.ues));
-    return [
-      ...sections.map((s): GroupeProgramme => ({ ...g, libelle: s.titre, ues: ues.filter(c => s.ues.includes(c)) })),
-      { ...g, ues: ues.filter(c => !connues.has(c)) },
-    ].filter(x => x.ues!.length > 0);
-  });
+  }
+  const autres = obligatoires.filter(c => !connues.has(c));
+  if (autres.length) resultat.push({ type: 'obligatoire', libelle: '', ues: autres });
+  return [...resultat, ...groupes.filter(g => g.type === 'choix' && !places.has(g))];
 }
 
 const cache = new WeakMap<AlternativeProgramme, GroupeProgramme[]>();
