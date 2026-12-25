@@ -54,6 +54,8 @@ export interface GroupeProgramme {
   ects?: number;
   ues?: string[];
   sousGroupes?: GroupeProgramme[];
+  /** « 4 UE dans au moins 3 domaines » : les sous-groupes sont les domaines (voir domain/programme.ts). */
+  regle?: { ues: number; domaines: number };
 }
 
 export interface AlternativeProgramme {

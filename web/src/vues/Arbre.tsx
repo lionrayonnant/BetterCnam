@@ -1,9 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lienVue, useApp } from '../contexte';
 import {
-  competences, etatNoeud, prerequisCites, LIBELLES_RANG, type EtatNoeud, type EvaluationDiplome, type EvaluationGroupe, type EvaluationSegment,
+  competences, estValidee, etatNoeud, libellePrerequis, prerequisCites, prerequisManquants, utilePour, LIBELLES_RANG,
+  type EtatNoeud, type EvaluationAnnee, type EvaluationDiplome, type EvaluationGroupe, type EvaluationSegment,
 } from '../domain/arbre';
-import { BarreProgression } from '../components/communs';
+import { titreAnnee, titreGroupe } from '../domain/programme';
+import { BarreProgression, LIBELLES_ETAT } from '../components/communs';
 
 const SYMBOLE: Record<EtatNoeud, string> = {
   validee: '✓',
@@ -11,65 +13,123 @@ const SYMBOLE: Record<EtatNoeud, string> = {
   planifiee: '•',
   ajournee: '↻',
   disponible: '',
-  verrouillee: '🔒',
+  verrouillee: '',
 };
 
-const Noeud: React.FC<{ code: string; survol: string | null; setSurvol: (c: string | null) => void }> = ({ code, survol, setSurvol }) => {
+/** Au-delà, une liste au choix est repliée sur les UE suivies et les premières proposées. */
+const LISTE_LONGUE = 9;
+const LISTE_REPLIEE = 6;
+
+interface Survol {
+  /** UE liées à celle survolée (elle comprise) ; null : rien à mettre en avant. */
+  lies: Set<string> | null;
+  survoler: (code: string | null) => void;
+  /** UE obligatoires que chaque UE prépare. */
+  utiles: Map<string, string[]>;
+}
+
+const Noeud: React.FC<{ code: string; clos: boolean; survol: Survol }> = ({ code, clos, survol: { lies, survoler, utiles } }) => {
   const { ue, ctx, etat, ouvrirFiche } = useApp();
   const u = ue(code);
   const e = etatNoeud(ctx, code);
   const note = etat.progression[code]?.note;
-  const lie = survol && (survol === code || prerequisCites(ctx, survol).includes(code) || prerequisCites(ctx, code).includes(survol));
+  const superflue = clos && (e === 'disponible' || e === 'verrouillee');
+  const libelleEtat = superflue ? 'Non nécessaire' : LIBELLES_ETAT[e];
+  const manquants = e === 'verrouillee' && !superflue ? prerequisManquants(ctx, code) : [];
+  const prepare = e === 'validee' || superflue ? [] : utiles.get(code) ?? [];
   return (
     <button
       type="button"
       className="noeud"
-      data-etat={e}
+      data-etat={superflue ? 'superflue' : e}
       data-noeud={code}
-      data-attenue={survol !== null && !lie}
+      data-lie={lies?.has(code) || undefined}
       onClick={() => ouvrirFiche(code)}
-      onMouseEnter={() => setSurvol(code)}
-      onMouseLeave={() => setSurvol(null)}
-      onFocus={() => setSurvol(code)}
-      onBlur={() => setSurvol(null)}
-      title={`${code} — ${u.nom}`}
+      onMouseEnter={() => survoler(code)}
+      onMouseLeave={() => survoler(null)}
+      onFocus={() => survoler(code)}
+      onBlur={() => survoler(null)}
+      title={`${code} — ${u.nom} (${libelleEtat})`}
+      aria-label={`${code}, ${u.nom}, ${libelleEtat}`}
     >
       <span className="noeud__haut">
         <span className="code-ue">{code}</span>
-        <span className="noeud__symbole" aria-hidden="true">{SYMBOLE[e]}</span>
+        <span className="noeud__ects">
+          {typeof note === 'number' ? <strong>{note}/20</strong> : u.ects ? `${u.ects} ECTS` : ''}
+          {!superflue && SYMBOLE[e] && <span className="noeud__symbole" aria-hidden="true">{SYMBOLE[e]}</span>}
+        </span>
       </span>
       <span className="noeud__nom">{u.nom}</span>
-      <span className="noeud__bas">
-        {u.ects ? `${u.ects} ECTS` : ''}
-        {typeof note === 'number' && <strong>{note}/20</strong>}
-      </span>
+      {manquants.length > 0 && <span className="noeud__prerequis">Après {manquants.map(libellePrerequis).join(', ')}</span>}
+      {prepare.length > 0 && <span className="noeud__prepare">Prépare {prepare.join(', ')}</span>}
     </button>
   );
 };
 
-const Groupe: React.FC<{ g: EvaluationGroupe; survol: string | null; setSurvol: (c: string | null) => void; imbrique?: boolean }> = ({ g, survol, setSurvol, imbrique }) => {
-  const titre = g.groupe.libelle || (g.groupe.type === 'obligatoire' ? 'UE obligatoires' : 'Au choix');
+const ListeUE: React.FC<{ codes: string[]; clos: boolean; survol: Survol }> = ({ codes, clos, survol }) => {
+  const { ctx } = useApp();
+  const [tout, setTout] = useState(false);
+  const longue = codes.length > LISTE_LONGUE;
+  let visibles = codes;
+  if (longue && !tout) {
+    const suivies = codes.filter(c => !['disponible', 'verrouillee'].includes(etatNoeud(ctx, c)));
+    const autres = codes.filter(c => !suivies.includes(c)).slice(0, Math.max(0, LISTE_REPLIEE - suivies.length));
+    visibles = codes.filter(c => suivies.includes(c) || autres.includes(c));
+  }
   return (
-    <div className="bloc" data-complet={g.complet} data-imbrique={imbrique}>
-      <div className="bloc__entete">
-        <span className="bloc__titre">{g.complet && '✓ '}{titre}</span>
-        <span className="discret">{g.valides}/{g.requis} ECTS</span>
+    <>
+      <div className="bloc__noeuds">
+        {visibles.map(c => <Noeud key={c} code={c} clos={clos} survol={survol} />)}
       </div>
-      <BarreProgression valides={g.valides} enCours={g.enCours} total={g.requis} taille="fine" libelle={titre} />
+      {longue && (tout || visibles.length < codes.length) && (
+        <button type="button" className="bloc__plus" aria-expanded={tout} onClick={() => setTout(!tout)}>
+          {tout ? 'Réduire la liste' : `Voir les ${codes.length} UE`}
+        </button>
+      )}
+    </>
+  );
+};
+
+/** Avancement d'un groupe en clair : « ✓ Terminé », « 6/18 ECTS »… */
+const Avancement: React.FC<{ g: EvaluationGroupe; nonRetenu: boolean; domaine: boolean }> = ({ g, nonRetenu, domaine }) => {
+  const { ctx } = useApp();
+  if (nonRetenu) return <span className="bloc__etat">Non nécessaire</span>;
+  const codes = g.groupe.ues ?? [];
+  const validees = codes.filter(c => estValidee(ctx, c)).length;
+  // Domaine d'un choix « N UE dans M domaines » : il n'a pas de quota propre.
+  if (domaine) return validees > 0 ? <span className="bloc__etat bloc__etat--complet">✓ {validees} UE</span> : null;
+  const regle = g.groupe.regle;
+  const couverts = (g.sousGroupes ?? []).filter(s => s.valides > 0).length;
+  return (
+    <span className={`bloc__etat${g.complet ? ' bloc__etat--complet' : ''}`}>
+      {g.complet && '✓ '}
+      {regle && `${Math.min(couverts, regle.domaines)}/${regle.domaines} domaines · `}
+      {g.requis > 0 ? `${g.valides}/${g.requis} ECTS` : `${validees}/${codes.length} UE`}
+    </span>
+  );
+};
+
+const Groupe: React.FC<{ g: EvaluationGroupe; survol: Survol; imbrique?: boolean; domaine?: boolean }> = ({ g, survol, imbrique = false, domaine = false }) => {
+  const nonRetenu = imbrique && g.clos && g.valides === 0 && g.enCours === 0;
+  const Titre = imbrique ? 'h4' : 'h3';
+  return (
+    <div className="bloc" data-imbrique={imbrique} data-non-retenu={nonRetenu}>
+      <div className="bloc__entete">
+        <Titre className="bloc__titre" title={g.groupe.libelle || undefined}>{titreGroupe(g.groupe)}</Titre>
+        <Avancement g={g} nonRetenu={nonRetenu} domaine={domaine} />
+      </div>
       {g.sousGroupes ? (
         <div className="bloc__sous">
-          {g.sousGroupes.map((s, i) => <Groupe key={i} g={s} survol={survol} setSurvol={setSurvol} imbrique />)}
+          {g.sousGroupes.map((s, i) => <Groupe key={i} g={s} survol={survol} imbrique domaine={!!g.groupe.regle} />)}
         </div>
       ) : (
-        <div className="bloc__noeuds">
-          {(g.groupe.ues ?? []).map(c => <Noeud key={c} code={c} survol={survol} setSurvol={setSurvol} />)}
-        </div>
+        <ListeUE codes={g.groupe.ues ?? []} clos={g.clos} survol={survol} />
       )}
     </div>
   );
 };
 
-const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; survol: string | null; setSurvol: (c: string | null) => void }> = ({ ev, s, survol, setSurvol }) => {
+const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; survol: Survol }> = ({ ev, s, survol }) => {
   const { etat, donnees } = useApp();
   const choisir = (index: number) => {
     const parcours = { ...(etat.profil.parcours ?? {}) };
@@ -88,8 +148,26 @@ const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; survol: s
           ))}
         </div>
       )}
-      {s.groupes.map((g, i) => <Groupe key={i} g={g} survol={survol} setSurvol={setSurvol} />)}
+      {s.groupes.map((g, i) => <Groupe key={`${s.choisie}-${i}`} g={g} survol={survol} />)}
     </div>
+  );
+};
+
+/** Une année, repliable ; celles déjà terminées à l'ouverture de la page sont repliées. */
+const Annee: React.FC<{ ev: EvaluationDiplome; a: EvaluationAnnee; survol: Survol }> = ({ ev, a, survol }) => {
+  const [ouverte, setOuverte] = useState(!a.complet);
+  return (
+    <section className="arbre__annee" aria-label={a.nom}>
+      <h2>
+        <button type="button" className="arbre__annee-entete" aria-expanded={ouverte} onClick={() => setOuverte(!ouverte)}>
+          <span className="arbre__chevron" aria-hidden="true">{ouverte ? '▾' : '▸'}</span>
+          <span>{titreAnnee(a.nom)}</span>
+          <span className={`bloc__etat${a.complet ? ' bloc__etat--complet' : ''}`}>{a.complet && '✓ '}{a.valides}/{a.requis} ECTS</span>
+        </button>
+      </h2>
+      <BarreProgression valides={a.valides} enCours={a.enCours} total={a.requis} taille="fine" libelle={a.nom} />
+      {ouverte && a.segments.map(s => <Segment key={s.cle} ev={ev} s={s} survol={survol} />)}
+    </section>
   );
 };
 
@@ -110,8 +188,8 @@ function useLiens(conteneur: React.RefObject<HTMLDivElement | null>, dependances
           const rp = noeuds.get(p);
           if (!rp) continue;
           let d: string;
-          if (rect.left >= rp.right - 4) {
-            // Colonnes différentes : courbe horizontale du bord droit au bord gauche.
+          if (rect.left >= rp.right - 4 && rect.top < rp.bottom) {
+            // Même rangée : courbe horizontale du bord droit au bord gauche.
             const x1 = rp.right - base.left;
             const y1 = rp.top + rp.height / 2 - base.top;
             const x2 = rect.left - base.left;
@@ -119,7 +197,7 @@ function useLiens(conteneur: React.RefObject<HTMLDivElement | null>, dependances
             const dx = Math.max(30, Math.abs(x2 - x1) / 2);
             d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
           } else {
-            // Même colonne : courbe verticale du bas de la source au haut de la cible.
+            // Rangées différentes : courbe verticale entre les bords qui se font face.
             const bas = rect.top >= rp.bottom;
             const x1 = rp.left + rp.width / 2 - base.left;
             const y1 = (bas ? rp.bottom : rp.top) - base.top;
@@ -143,39 +221,28 @@ function useLiens(conteneur: React.RefObject<HTMLDivElement | null>, dependances
 
 const VueProgramme: React.FC<{ ev: EvaluationDiplome }> = ({ ev }) => {
   const conteneur = useRef<HTMLDivElement>(null);
-  const [survol, setSurvol] = useState<string | null>(null);
+  const [actif, survoler] = useState<string | null>(null);
   const { ctx } = useApp();
   const liens = useLiens(conteneur, [ev]);
+  const utiles = useMemo(() => utilePour(ctx, ev), [ctx, ev]);
+  const survol = useMemo<Survol>(() => {
+    const proches = liens.filter(l => l.de === actif || l.vers === actif);
+    return { survoler, utiles, lies: proches.length ? new Set(proches.flatMap(l => [l.de, l.vers])) : null };
+  }, [liens, actif, utiles]);
 
   return (
-    <div className="arbre-defilement">
     <div className="arbre" ref={conteneur}>
       <svg className="arbre__liens" aria-hidden="true">
         <defs>
           <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" stroke="none" />
           </marker>
         </defs>
-        {liens.map(l => (
-          <path
-            key={`${l.de}-${l.vers}`}
-            d={l.d}
-            markerEnd="url(#fleche)"
-            data-valide={etatNoeud(ctx, l.de) === 'validee'}
-            data-actif={survol === l.de || survol === l.vers}
-          />
+        {liens.filter(l => l.de === actif || l.vers === actif).map(l => (
+          <path key={`${l.de}-${l.vers}`} className="arbre__lien" d={l.d} markerEnd="url(#fleche)" data-valide={etatNoeud(ctx, l.de) === 'validee'} />
         ))}
       </svg>
-      {ev.annees.map(a => (
-        <section key={a.nom} className="arbre__annee" aria-label={a.nom}>
-          <header className="arbre__annee-entete">
-            <h2>{a.complet && '✓ '}{a.nom}</h2>
-            <span className="discret">{a.valides}/{a.requis} ECTS</span>
-          </header>
-          {a.segments.map(s => <Segment key={s.cle} ev={ev} s={s} survol={survol} setSurvol={setSurvol} />)}
-        </section>
-      ))}
-    </div>
+      {ev.annees.map((a, i) => <Annee key={i} ev={ev} a={a} survol={survol} />)}
     </div>
   );
 };
@@ -247,10 +314,11 @@ const Arbre: React.FC = () => {
               <span><i data-etat="ajournee" />Ajournée</span>
               <span><i />Disponible</span>
               <span><i data-etat="verrouillee" />Prérequis manquants</span>
+              <span><i data-etat="superflue" />Non nécessaire</span>
             </div>
-            <span className="discret">Survolez une UE pour afficher ses prérequis.</span>
+            <span className="discret">Survolez une UE pour voir ses liens de prérequis.</span>
           </div>
-          <VueProgramme ev={ev} />
+          <VueProgramme key={ev.diplome.code} ev={ev} />
         </>
       )}
     </>

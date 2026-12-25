@@ -1,5 +1,16 @@
 # Changelog
 
+## Non publié
+
+### Corrigé
+- **Diplômes d'ingénieur en informatique** : « 4 UE dans au moins 3 domaines de compétences » est évalué comme un seul choix de 24 ECTS (auparavant un bloc impossible à remplir, plus 5 domaines tous obligatoires). « Trois UE à choisir » se remplit jusqu'à 18 ECTS. Chaque année compte bien 60 ECTS. La planification automatique suit la même règle.
+- Quand un choix est satisfait, les domaines et UE restants sont grisés « Non nécessaire » et ne sont plus proposés.
+
+### Modifié
+- **Arbre plus lisible** : années l'une sous l'autre et repliables, domaines en colonnes, longues listes repliées, prérequis manquants écrits sur l'UE, survol sans estomper le reste.
+- **Parcours Cybersécurité (CYC9106A)** : blocs nommés (tronc commun, cœur cybersécurité, compétences de l'ingénieur…).
+- Les UE indiquent les UE obligatoires qu'elles préparent (« Prépare CYB108, CYB201 »).
+
 ## 2.4.0 — 2026-12
 
 Identité visuelle sobre, alignée sur Matinale : lisibilité et données d'abord.

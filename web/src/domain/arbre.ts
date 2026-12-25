@@ -1,3 +1,4 @@
+import { groupesAlternative } from './programme';
 import { estStatutValide, type AlternativeProgramme, type Diplome, type EntreeProgression, type GroupeProgramme, type Statut, type UE } from '../types';
 
 /** État d'une UE dans l'arbre de compétences. */
@@ -52,6 +53,8 @@ export interface EvaluationGroupe {
   /** ECTS en cours comptant pour ce groupe (plafonnés au reste à valider). */
   enCours: number;
   complet: boolean;
+  /** Plus rien à y valider : groupe complet, choix parent satisfait, ou domaine qui ne peut plus compter. */
+  clos: boolean;
   sousGroupes?: EvaluationGroupe[];
 }
 
@@ -102,29 +105,59 @@ function ectsParStatut(ctx: Contexte, codes: string[]) {
   return { valides, enCours };
 }
 
+/** Un choix satisfait clôt tous ses sous-groupes. */
+const clore = (e: EvaluationGroupe): EvaluationGroupe => ({ ...e, clos: true, sousGroupes: e.sousGroupes?.map(clore) });
+
+/** Avancement d'un choix « N UE dans au moins M domaines ». */
+function evaluerParDomaines(ctx: Contexte, g: GroupeProgramme, regle: { ues: number; domaines: number }): EvaluationGroupe {
+  const requis = g.ects ?? 0;
+  const parUE = requis / regle.ues;
+  const domaines = (g.sousGroupes ?? []).map(s => ({ s, ...ectsParStatut(ctx, uesGroupe(s)) }));
+  // Chaque domaine encore manquant réserve une UE : 4 UE prises dans 2 domaines ne comptent que pour 3.
+  const compter = (ects: number[]) => {
+    const manquants = Math.max(0, regle.domaines - ects.filter(n => n > 0).length);
+    const plafond = requis - manquants * parUE;
+    return { plafond, total: Math.min(plafond, somme(ects)) };
+  };
+  const { plafond, total: valides } = compter(domaines.map(d => d.valides));
+  const avecEnCours = compter(domaines.map(d => d.valides + d.enCours)).total;
+  const complet = valides >= requis;
+  const sousGroupes = domaines.map(({ s, valides: v, enCours: e }): EvaluationGroupe => {
+    const attendu = Math.max(parUE, v);
+    return {
+      groupe: s, requis: attendu, valides: v, enCours: Math.min(attendu - v, e), complet: v >= parUE,
+      clos: complet || (v > 0 && valides >= plafond),
+    };
+  });
+  return { groupe: g, requis, valides, enCours: avecEnCours - valides, complet, clos: complet, sousGroupes };
+}
+
 export function evaluerGroupe(ctx: Contexte, g: GroupeProgramme): EvaluationGroupe {
+  if (g.regle) return evaluerParDomaines(ctx, g, g.regle);
   if (g.sousGroupes?.length) {
     const sousGroupes = g.sousGroupes.map(s => evaluerGroupe(ctx, s));
     const requis = g.ects ?? somme(sousGroupes.map(s => s.requis));
     const valides = Math.min(requis, somme(sousGroupes.map(s => s.valides)));
     const enCours = Math.min(requis - valides, somme(sousGroupes.map(s => s.enCours)));
-    return { groupe: g, requis, valides, enCours, complet: valides >= requis, sousGroupes };
+    const complet = valides >= requis;
+    return { groupe: g, requis, valides, enCours, complet, clos: complet, sousGroupes: complet ? sousGroupes.map(clore) : sousGroupes };
   }
   const codes = g.ues ?? [];
   const { valides: v, enCours: e } = ectsParStatut(ctx, codes);
   if (g.type === 'obligatoire') {
     const requis = somme(codes.map(c => ectsUE(ctx, c)));
-    return { groupe: g, requis, valides: v, enCours: e, complet: codes.every(c => estValidee(ctx, c)) };
+    const complet = codes.every(c => estValidee(ctx, c));
+    return { groupe: g, requis, valides: v, enCours: e, complet, clos: complet };
   }
   // Choix : sans ECTS indiqués, on considère qu'une UE suffit.
   const requis = g.ects ?? Math.min(...codes.map(c => ectsUE(ctx, c)).filter(n => n > 0), Infinity);
   const r = Number.isFinite(requis) ? requis : 0;
   const valides = Math.min(r, v);
-  return { groupe: g, requis: r, valides, enCours: Math.min(r - valides, e), complet: valides >= r };
+  return { groupe: g, requis: r, valides, enCours: Math.min(r - valides, e), complet: valides >= r, clos: valides >= r };
 }
 
 const uesGroupe = (g: GroupeProgramme): string[] => [...(g.ues ?? []), ...(g.sousGroupes ?? []).flatMap(uesGroupe)];
-export const uesAlternative = (a: AlternativeProgramme): string[] => a.groupes.flatMap(uesGroupe);
+export const uesAlternative = (a: AlternativeProgramme, codeDiplome?: string): string[] => groupesAlternative(a, codeDiplome).flatMap(uesGroupe);
 
 /**
  * Évalue un diplôme. `choix` associe à chaque segment à alternatives (« annee/segment ») l'index
@@ -135,7 +168,7 @@ export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<st
   const annees = diplome.annees.map((annee, ia): EvaluationAnnee => {
     const segments = annee.segments.map((segment, is): EvaluationSegment => {
       const cle = `${ia}/${is}`;
-      const evaluations = segment.alternatives.map(a => a.groupes.map(g => evaluerGroupe(ctx, g)));
+      const evaluations = segment.alternatives.map(a => groupesAlternative(a, diplome.code).map(g => evaluerGroupe(ctx, g)));
       const explicite = choix[cle] !== undefined && choix[cle] < segment.alternatives.length;
       let choisie = explicite ? choix[cle] : 0;
       if (!explicite) {
@@ -143,7 +176,7 @@ export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<st
         choisie = avancement.indexOf(Math.max(...avancement));
       }
       const groupes = evaluations[choisie] ?? [];
-      ues.push(...uesAlternative(segment.alternatives[choisie] ?? { libelle: '', groupes: [] }));
+      ues.push(...uesAlternative(segment.alternatives[choisie] ?? { libelle: '', groupes: [] }, diplome.code));
       return {
         cle,
         alternatives: segment.alternatives,
@@ -183,6 +216,17 @@ export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<st
 export const groupesComplets = (ev: EvaluationDiplome): EvaluationGroupe[] =>
   ev.annees.flatMap(a => a.segments.flatMap(s => s.groupes)).filter(g => g.complet && g.requis > 0);
 
+/** Pour chaque UE, les UE obligatoires du programme, non validées, dont elle est un prérequis. */
+export function utilePour(ctx: Contexte, ev: EvaluationDiplome): Map<string, string[]> {
+  const r = new Map<string, string[]>();
+  const groupes = ev.annees.flatMap(a => a.segments.flatMap(s => s.groupes));
+  for (const code of new Set(groupes.filter(g => g.groupe.type === 'obligatoire').flatMap(g => g.groupe.ues ?? []))) {
+    if (estValidee(ctx, code)) continue;
+    for (const p of prerequisCites(ctx, code)) r.set(p, [...(r.get(p) ?? []), code]);
+  }
+  return r;
+}
+
 /** UE du programme que l'on peut commencer maintenant (prérequis validés, non suivies). */
 export function prochainesUEs(ctx: Contexte, ev: EvaluationDiplome, limite = 6): string[] {
   const resultat: string[] = [];
@@ -190,7 +234,7 @@ export function prochainesUEs(ctx: Contexte, ev: EvaluationDiplome, limite = 6):
     for (const segment of annee.segments) {
       for (const g of segment.groupes) {
         if (g.complet) continue;
-        const candidates = g.sousGroupes ? g.sousGroupes.filter(s => !s.complet).flatMap(s => s.groupe.ues ?? []) : g.groupe.ues ?? [];
+        const candidates = g.sousGroupes ? g.sousGroupes.filter(s => !s.clos).flatMap(s => s.groupe.ues ?? []) : g.groupe.ues ?? [];
         for (const code of candidates) {
           if (etatNoeud(ctx, code) === 'disponible' && !resultat.includes(code)) resultat.push(code);
           if (resultat.length >= limite) return resultat;

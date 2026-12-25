@@ -179,9 +179,32 @@ export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
     }
   };
 
+  /** « N UE dans au moins M domaines » : les dernières UE vont d'office aux domaines manquants. */
+  const choisirParDomaines = (g: EvaluationGroupe, regle: { ues: number; domaines: number }) => {
+    const domaines = g.sousGroupes ?? [];
+    const couverts = new Set(domaines.filter(d => d.valides > 0));
+    let places = Math.ceil((g.requis - g.valides) / (g.requis / regle.ues));
+    while (places > 0) {
+      const nouveauDomaine = places <= regle.domaines - couverts.size;
+      const [choix] = domaines
+        .filter(d => !nouveauDomaine || !couverts.has(d))
+        .flatMap(d => (d.groupe.ues ?? []).map(code => ({ d, code })))
+        .filter(({ code }) => !estValidee(c, code) && !resultat.includes(code))
+        .sort((a, b) => score(a.code) - score(b.code));
+      if (!choix) break;
+      resultat.push(choix.code);
+      couverts.add(choix.d);
+      places--;
+    }
+  };
+
   const traiter = (g: EvaluationGroupe) => {
     if (g.complet) return;
     const groupe: GroupeProgramme = g.groupe;
+    if (groupe.regle && g.sousGroupes) {
+      choisirParDomaines(g, groupe.regle);
+      return;
+    }
     if (g.sousGroupes?.length) {
       // Choix composé : on complète les sous-groupes les plus avancés jusqu'aux ECTS requis.
       let reste = g.requis - g.valides;

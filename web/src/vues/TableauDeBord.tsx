@@ -1,5 +1,6 @@
 import { useApp, lienVue } from '../contexte';
 import { prochainesUEs } from '../domain/arbre';
+import { titreAnnee } from '../domain/programme';
 import { moyennePonderee } from '../domain/stats';
 import { BarreProgression, formaterDate, LigneUE } from '../components/communs';
 import { estStatutValide, type Evenement } from '../types';
@@ -92,7 +93,7 @@ const TableauDeBord: React.FC = () => {
               <div className="annees">
                 {ev.annees.map(a => (
                   <div key={a.nom} className="annee-ligne">
-                    <strong>{a.nom}</strong>
+                    <strong>{titreAnnee(a.nom)}</strong>
                     <BarreProgression valides={a.valides} enCours={a.enCours} total={a.requis} taille="fine" libelle={a.nom} />
                     <span className="discret">{a.valides}/{a.requis}</span>
                   </div>
