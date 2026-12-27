@@ -25,7 +25,7 @@ function aplatir(g: GroupeProgramme): GroupeProgramme[] {
   ];
 }
 
-export function normaliserGroupes(groupes: GroupeProgramme[]): GroupeProgramme[] {
+function normaliserGroupes(groupes: GroupeProgramme[]): GroupeProgramme[] {
   const plats = groupes.flatMap(aplatir);
   const resultat: GroupeProgramme[] = [];
   for (let i = 0; i < plats.length; i++) {

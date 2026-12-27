@@ -1,9 +1,9 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bearerAuth } from 'hono/bearer-auth';
 import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
 import { HTTPException } from 'hono/http-exception';
-import { Depot, STATUTS, type Import, type Statut } from './db.ts';
+import { Depot, STATUTS, type ChampsEntree, type Import, type Statut } from './db.ts';
 
 export interface Options {
   depot: Depot;
@@ -17,30 +17,36 @@ const erreur = (message: string, status: 400 | 404 = 400): never => {
   throw new HTTPException(status, { message });
 };
 
-function validerChamps(corps: unknown): Record<string, unknown> {
+const noteValide = (n: unknown): n is number => typeof n === 'number' && n >= 0 && n <= 20;
+
+/** Corps de la requête, qui doit être un objet JSON. */
+async function lireObjet(c: Context): Promise<Record<string, unknown>> {
+  const corps: unknown = await c.req.json().catch(() => null);
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) erreur('Corps JSON attendu');
-  const c = corps as Record<string, unknown>;
-  const champs: Record<string, unknown> = {};
+  return corps as Record<string, unknown>;
+}
+
+function validerChamps(c: Record<string, unknown>): ChampsEntree {
+  const champs: ChampsEntree = {};
   if ('statut' in c) {
     if (!STATUTS.includes(c.statut as Statut)) erreur(`Statut invalide : ${String(c.statut)}`);
-    champs.statut = c.statut;
+    champs.statut = c.statut as Statut;
   }
   if ('note' in c) {
-    if (c.note === null) champs.note = undefined;
-    else if (typeof c.note !== 'number' || Number.isNaN(c.note) || c.note < 0 || c.note > 20) erreur('La note doit être comprise entre 0 et 20');
-    else champs.note = c.note;
+    if (c.note !== null && !noteValide(c.note)) erreur('La note doit être comprise entre 0 et 20');
+    champs.note = (c.note as number | null) ?? undefined;
   }
   for (const cle of ['nom', 'commentaire', 'semestre'] as const) {
-    if (cle in c) {
-      if (c[cle] !== null && typeof c[cle] !== 'string') erreur(`${cle} doit être une chaîne`);
-      if (typeof c[cle] === 'string' && (c[cle] as string).length > 5000) erreur(`${cle} trop long`);
-      champs[cle] = c[cle] ?? undefined;
-    }
+    if (!(cle in c)) continue;
+    const texte = c[cle] ?? '';
+    if (typeof texte !== 'string') erreur(`${cle} doit être une chaîne`);
+    if ((texte as string).length > 5000) erreur(`${cle} trop long`);
+    champs[cle] = c[cle] === null ? undefined : (texte as string);
   }
   return champs;
 }
 
-export function validerImport(donnees: unknown): Import {
+function validerImport(donnees: unknown): Import {
   if (!donnees || typeof donnees !== 'object') erreur('Format de fichier invalide');
   const d = donnees as Import;
   if (!d.progression || typeof d.progression !== 'object') erreur('Format de fichier invalide : progression manquante');
@@ -48,9 +54,7 @@ export function validerImport(donnees: unknown): Import {
     if (!e || typeof e !== 'object' || e.code !== code || !CODE_RE.test(code) || !STATUTS.includes(e.statut)) {
       erreur(`Entrée invalide pour ${code}`);
     }
-    if (e.note !== undefined && e.note !== null && (typeof e.note !== 'number' || e.note < 0 || e.note > 20)) {
-      erreur(`Note invalide pour ${code}`);
-    }
+    if ((e.note ?? null) !== null && !noteValide(e.note)) erreur(`Note invalide pour ${code}`);
   }
   return d;
 }
@@ -76,8 +80,7 @@ export function creerApi({ depot, jeton }: Options): Hono {
   api.put('/progression/:code', async c => {
     const code = c.req.param('code');
     if (!CODE_RE.test(code)) erreur('Code UE invalide');
-    const champs = validerChamps(await c.req.json().catch(() => null));
-    return c.json(depot.majEntree(code, champs as Parameters<Depot["majEntree"]>[1]));
+    return c.json(depot.majEntree(code, validerChamps(await lireObjet(c))));
   });
 
   api.delete('/progression/:code', c => {
@@ -88,17 +91,13 @@ export function creerApi({ depot, jeton }: Options): Hono {
   api.get('/evenements', c => c.json(depot.evenements(c.req.query('depuis'))));
 
   api.get('/profil', c => c.json(depot.profil()));
-  api.put('/profil', async c => {
-    const corps = await c.req.json().catch(() => null);
-    if (!corps || typeof corps !== 'object' || Array.isArray(corps)) erreur('Corps JSON attendu');
-    return c.json(depot.majProfil(corps as Record<string, unknown>));
-  });
+  api.put('/profil', async c => c.json(depot.majProfil(await lireObjet(c))));
 
   api.get('/badges', c => c.json(depot.badges()));
   api.post('/badges', async c => {
-    const corps = await c.req.json().catch(() => null) as { ids?: unknown };
-    if (!Array.isArray(corps?.ids) || !corps.ids.every(i => typeof i === 'string' && i.length < 64)) erreur('ids attendus');
-    return c.json({ nouveaux: depot.ajouterBadges(corps.ids as string[]), badges: depot.badges() });
+    const { ids } = await lireObjet(c);
+    if (!Array.isArray(ids) || !ids.every(i => typeof i === 'string' && i.length < 64)) erreur('ids attendus');
+    return c.json({ nouveaux: depot.ajouterBadges(ids as string[]), badges: depot.badges() });
   });
 
   api.get('/export', c => {
@@ -107,10 +106,7 @@ export function creerApi({ depot, jeton }: Options): Hono {
     return c.json(depot.exporter());
   });
 
-  api.post('/import', async c => {
-    const donnees = validerImport(await c.req.json().catch(() => null));
-    return c.json(depot.importer(donnees));
-  });
+  api.post('/import', async c => c.json(depot.importer(validerImport(await c.req.json().catch(() => null)))));
 
   api.delete('/donnees', c => {
     depot.toutEffacer();

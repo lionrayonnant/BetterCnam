@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { useCatalogue, useDonnees } from './store';
-import { FournisseurApp, lienVue, useRoute, type Vue } from './contexte';
+import { FournisseurApp, lienVue, useApp, useRoute, type Vue } from './contexte';
 import EcranConnexion from './components/EcranConnexion';
 import BanniereMigration from './components/BanniereMigration';
 import FicheUE from './components/FicheUE';
@@ -13,7 +13,6 @@ import Reglages from './vues/Reglages';
 import VueProfil from './vues/Profil';
 import Diplomes from './vues/Diplomes';
 import Notifications from './components/Notifications';
-import { useApp } from './contexte';
 import type { Profil } from './types';
 import './styles.css';
 
@@ -23,14 +22,15 @@ const NAVIGATION: [Vue, NomIcone, string][] = [
   ['planification', 'calendrier', 'Planning'],
 ];
 
-const VUES: Record<Vue, React.FC> = {
-  parcours: Parcours,
-  ues: MesUE,
-  planification: Planification,
-  statistiques: Statistiques,
-  profil: VueProfil,
-  reglages: Reglages,
-  diplomes: Diplomes,
+/** Mémorisées : une vue ne se redessine que si les données changent, pas à l'ouverture d'une fiche ou pendant un envoi. */
+const VUES: Record<Vue, React.ComponentType> = {
+  parcours: memo(Parcours),
+  ues: memo(MesUE),
+  planification: memo(Planification),
+  statistiques: memo(Statistiques),
+  profil: memo(VueProfil),
+  reglages: memo(Reglages),
+  diplomes: memo(Diplomes),
 };
 
 const CLE_THEME = 'bettercnam_theme';
@@ -49,7 +49,7 @@ function appliquerTheme(theme: Profil['theme']) {
 }
 
 /** Marque : des jalons reliés, le dernier (l'objectif) en couleur. */
-export const Logo: React.FC<{ taille?: number }> = ({ taille = 30 }) => (
+const Logo: React.FC<{ taille?: number }> = ({ taille = 30 }) => (
   <svg className="logo__marque" width={taille} height={taille} viewBox="0 0 32 32" aria-hidden="true">
     <rect width="32" height="32" rx="8" fill="currentColor" />
     <path d="M7 22 L14 14 L21 18 L25 9" fill="none" stroke="var(--fond)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -107,8 +107,7 @@ const BarreHaut: React.FC<{ vue: Vue; enregistrement?: boolean; avecNiveau?: boo
 
 const App: React.FC = () => {
   const { catalogue, erreur: erreurCatalogue } = useCatalogue();
-  const donnees = useDonnees();
-  const { etat, erreur } = donnees;
+  const { etat, erreur, enregistrement, donnees } = useDonnees();
   const { vue, fiche } = useRoute();
 
   useEffect(() => {
@@ -144,7 +143,7 @@ const App: React.FC = () => {
   return (
     <FournisseurApp catalogue={catalogue} donnees={donnees} etat={etat}>
       <div className="coquille">
-        <BarreHaut vue={vue} enregistrement={donnees.enregistrement} avecNiveau={etat.profil.gamification === 'complete'} />
+        <BarreHaut vue={vue} enregistrement={enregistrement} avecNiveau={etat.profil.gamification === 'complete'} />
         <main className="principal">
           {erreur && (
             <div className="message message--erreur">

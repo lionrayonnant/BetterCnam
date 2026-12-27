@@ -1,19 +1,11 @@
-import { useMemo } from 'react';
 import { lienVue, useApp } from '../contexte';
 import {
   BADGES, seuilNiveau, titreNiveau, XP_ANNEE_COMPLETE, XP_DIPLOME_COMPLET, XP_GROUPE_COMPLET, XP_PAR_ECTS, XP_UE_COMMENCEE,
 } from '../domain/gamification';
-import { BarreProgression } from '../components/communs';
+import { BarreProgression, EnTete } from '../components/communs';
 
 const Profil: React.FC = () => {
-  const { etat, catalogue, evaluations, xp, niveau, serie, jeu } = useApp();
-  const ctxBadges = useMemo(() => ({
-    progression: etat.progression,
-    ues: catalogue.ues,
-    evenements: etat.evenements,
-    evaluations,
-    diplomesVises: etat.profil.diplomes ?? [],
-  }), [etat, catalogue.ues, evaluations]);
+  const { etat, xp, niveau, serie, ctxBadges, jeu } = useApp();
 
   if (!jeu) {
     return (
@@ -30,12 +22,7 @@ const Profil: React.FC = () => {
 
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>Profil</h1>
-          <p>Votre progression, version jeu.</p>
-        </div>
-      </div>
+      <EnTete titre="Profil" sousTitre="Votre progression, version jeu." />
 
       <div className="grille grille--2" style={{ marginBottom: '1rem' }}>
         <section className="carte carte--accent niveau-carte">
@@ -76,7 +63,7 @@ const Profil: React.FC = () => {
         <div className="badges">
           {BADGES.map(b => {
             const le = etat.badges[b.id];
-            const [v, objectif] = b.avancement(ctxBadges);
+            const valeur = Math.min(b.valeur(ctxBadges), b.objectif);
             return (
               <div key={b.id} className="badge" data-obtenu={!!le} title={b.description}>
                 <span className="badge__icone" aria-hidden="true">{b.icone}</span>
@@ -84,10 +71,10 @@ const Profil: React.FC = () => {
                 <span className="discret">{b.description}</span>
                 {le ? (
                   <span className="puce puce--validee">obtenu le {new Date(le).toLocaleDateString('fr-FR')}</span>
-                ) : objectif > 1 ? (
+                ) : b.objectif > 1 ? (
                   <>
-                    <BarreProgression valides={v} total={objectif} libelle={b.nom} />
-                    <span className="discret">{v} / {objectif}</span>
+                    <BarreProgression valides={valeur} total={b.objectif} libelle={b.nom} />
+                    <span className="discret">{valeur} / {b.objectif}</span>
                   </>
                 ) : null}
               </div>

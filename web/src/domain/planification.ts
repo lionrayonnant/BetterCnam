@@ -1,23 +1,10 @@
-import { estStatutValide, type EntreeProgression, type GroupeProgramme, type Offre, type PreferencesPlanification } from '../types';
+import { estStatutValide, type EntreeProgression, type Offre, type PreferencesPlanification } from '../types';
 import { estValidee, ectsUE, libellePrerequis, prerequisCites, prerequisManquants, type Contexte, type EvaluationDiplome, type EvaluationGroupe } from './arbre';
-import { ordreSemestre, semestreDe } from './semestres';
+import { ordreSemestre, semestreDe, semestreSuivant, sequenceSemestres } from './semestres';
 
 export const ECTS_MAX_DEFAUT = 24;
-const HORIZON = 20; // semestres
-
-// --------------------------------------------------------------------------- semestres
-
-export const semestreSuivant = (s: string): string => {
-  const debut = Number(s.slice(0, 4));
-  if (s.endsWith('S1')) return `${s.slice(0, 7)} S2`;
-  return `${debut + 1}-${String((debut + 2) % 100).padStart(2, '0')} S1`;
-};
-
-export const sequenceSemestres = (depuis: string, nombre: number): string[] => {
-  const liste = [depuis];
-  while (liste.length < nombre) liste.push(semestreSuivant(liste[liste.length - 1]));
-  return liste;
-};
+/** Nombre de semestres explorés par la planification automatique. */
+const HORIZON = 20;
 
 const periode = (s: string): 'S1' | 'S2' => (s.endsWith('S2') ? 'S2' : 'S1');
 
@@ -25,16 +12,16 @@ const periode = (s: string): 'S1' | 'S2' => (s.endsWith('S2') ? 'S2' : 'S1');
  * Unités d'activité (codes « UA… ») : expérience professionnelle, stage, rapport. Elles se valident
  * hors des semestres de cours et ne comptent donc pas dans la charge.
  */
-export const estUniteActivite = (code: string): boolean => /^UA[A-Z0-9]/.test(code);
+const estUniteActivite = (code: string): boolean => /^UA[A-Z0-9]/.test(code);
 
 // --------------------------------------------------------------------------- disponibilité
 
-export type Disponibilite = 'ouverte' | 'fermee' | 'inconnue';
+type Disponibilite = 'ouverte' | 'fermee' | 'inconnue';
 
 const estADistance = (m: string) => /distance/i.test(m);
 
 /** Ouvertures retenues selon les préférences (centre, distance). */
-export function offresRetenues(offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): Offre[] {
+function offresRetenues(offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): Offre[] {
   return (offres ?? [])
     .filter(o => !prefs.centre || o.centre === prefs.centre)
     .map(o => (prefs.distanceSeulement ? { ...o, modalites: o.modalites.filter(estADistance) } : o))
@@ -52,7 +39,7 @@ export function disponibilite(offres: Offre[] | undefined, semestre: string, pre
   return ouverte ? 'ouverte' : 'fermee';
 }
 
-export const estAnnuelle = (offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): boolean => {
+const estAnnuelle = (offres: Offre[] | undefined, prefs: PreferencesPlanification = {}): boolean => {
   const retenues = offresRetenues(offres, prefs);
   return retenues.length > 0 && retenues.every(o => o.periode === 'annuel');
 };
@@ -91,13 +78,16 @@ export function semestrePlanifie(c: ContextePlan, e: EntreeProgression): string 
   return e.statut === 'in_progress' ? courant(c) : null;
 }
 
+/** ECTS qu'une UE pèse sur un semestre (3 supposés si inconnus). */
+const chargeUE = (c: Contexte, code: string) => ectsUE(c, code) || 3;
+
 /** Charge en ECTS par semestre ; une UE annuelle compte pour moitié sur chacun des deux semestres. */
 export function chargeParSemestre(c: ContextePlan, affectations: Record<string, string>): Map<string, number> {
   const charge = new Map<string, number>();
   const ajouter = (s: string, n: number) => charge.set(s, (charge.get(s) ?? 0) + n);
   for (const [code, s] of Object.entries(affectations)) {
     if (estUniteActivite(code)) continue;
-    const ects = ectsUE(c, code) || 3;
+    const ects = chargeUE(c, code);
     if (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1')) {
       ajouter(s, ects / 2);
       ajouter(semestreSuivant(s), ects / 2);
@@ -106,10 +96,8 @@ export function chargeParSemestre(c: ContextePlan, affectations: Record<string, 
   return charge;
 }
 
-export type TypeAlerte = 'fermee' | 'prerequis' | 'surcharge' | 'passe';
-
 export interface Alerte {
-  type: TypeAlerte;
+  type: 'fermee' | 'prerequis' | 'surcharge' | 'passe';
   code?: string;
   semestre: string;
   message: string;
@@ -177,7 +165,7 @@ export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
     for (const code of [...codes].filter(x => !estValidee(c, x) && !resultat.includes(x)).sort((a, b) => score(a) - score(b) || ectsUE(c, b) - ectsUE(c, a))) {
       if (cumul >= requis) break;
       resultat.push(code);
-      cumul += ectsUE(c, code) || 3;
+      cumul += chargeUE(c, code);
     }
   };
 
@@ -202,7 +190,7 @@ export function uesRestantes(c: ContextePlan, ev: EvaluationDiplome): string[] {
 
   const traiter = (g: EvaluationGroupe) => {
     if (g.complet) return;
-    const groupe: GroupeProgramme = g.groupe;
+    const { groupe } = g;
     if (groupe.regle && g.sousGroupes) {
       choisirParDomaines(g, groupe.regle);
       return;
@@ -245,7 +233,9 @@ export function planifier(c: ContextePlan, codes: string[], depuis = semestreSui
   for (const e of Object.values(c.progression)) {
     if (e.statut === 'in_progress') fixes[e.code] = semestrePlanifie(c, e)!;
   }
-  const affectations: Record<string, string> = { ...fixes };
+  /** Semestres des UE en cours et des UE déjà placées. */
+  const places = { ...fixes };
+  const affectations: Record<string, string> = {};
   const horsSemestres = codes.filter(x => !estValidee(c, x) && estUniteActivite(x));
   const aPlacer = codes.filter(x => !estValidee(c, x) && !fixes[x] && !estUniteActivite(x));
   const semestres = sequenceSemestres(depuis, HORIZON);
@@ -265,36 +255,31 @@ export function planifier(c: ContextePlan, codes: string[], depuis = semestreSui
       let attendre = false;
       let apres = -Infinity;
       for (const g of prerequisManquants(c, code)) {
-        const placees = g.filter(p => affectations[p]).map(p => ordreSemestre(affectations[p]));
+        const placees = g.filter(p => places[p]).map(p => ordreSemestre(places[p]));
         if (placees.length) apres = Math.max(apres, Math.min(...placees));
         else if (g.some(p => restantes.includes(p))) attendre = true;
       }
       if (attendre) continue;
-      const ects = ectsUE(c, code) || 3;
       const annuelle = estAnnuelle(c.offres[code], c.prefs);
-      const cible = semestres.find(s => {
-        if (ordreSemestre(s) <= apres) return false;
-        if (disponibilite(c.offres[code], s, c.prefs) === 'fermee') return false;
-        const besoin = annuelle ? ects / 2 : ects;
-        const libre = (x: string) => (charge.get(x) ?? 0) === 0 || (charge.get(x) ?? 0) + besoin <= plafond(c);
-        return libre(s) && (!annuelle || libre(semestreSuivant(s)));
-      });
+      const besoin = chargeUE(c, code) / (annuelle ? 2 : 1);
+      const libre = (s: string) => !charge.get(s) || charge.get(s)! + besoin <= plafond(c);
+      const cible = semestres.find(s =>
+        ordreSemestre(s) > apres && disponibilite(c.offres[code], s, c.prefs) !== 'fermee'
+        && libre(s) && (!annuelle || libre(semestreSuivant(s))));
       restantes.splice(restantes.indexOf(code), 1);
       progres = true;
       if (!cible) {
         nonPlacees.push(code);
         continue;
       }
-      affectations[code] = cible;
+      affectations[code] = places[code] = cible;
       for (const [s, n] of chargeParSemestre(c, { [code]: cible })) charge.set(s, (charge.get(s) ?? 0) + n);
     }
   }
   nonPlacees.push(...restantes); // cycles de prérequis éventuels
 
-  const planifies = Object.entries(affectations).filter(([code]) => !fixes[code]);
-  for (const code of Object.keys(fixes)) delete affectations[code];
   const finUE = ([code, s]: [string, string]) => (estAnnuelle(c.offres[code], c.prefs) && s.endsWith('S1') ? semestreSuivant(s) : s);
-  const fin = [...planifies, ...Object.entries(fixes)].map(finUE)
+  const fin = Object.entries(places).map(finUE)
     .sort((a, b) => ordreSemestre(b) - ordreSemestre(a))[0] ?? null;
   return { affectations, nonPlacees, horsSemestres, fin };
 }

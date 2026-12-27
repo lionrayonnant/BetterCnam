@@ -95,6 +95,7 @@ web/      React 18 + TypeScript, Vite. Aucune dépendance d'interface externe.
 server/   Node ≥ 22.18 (TypeScript exécuté nativement) + Hono + node:sqlite
   src/db.ts     schéma et accès SQLite : progression, journal d'événements, profil, badges
   src/app.ts    API REST /api/*
+  src/front.ts  front construit et catalogue (cache, revalidation)
 deploy/   systemd, sauvegardes, scripts d'installation et de déploiement
 scripts/  mise à jour du catalogue
 ```

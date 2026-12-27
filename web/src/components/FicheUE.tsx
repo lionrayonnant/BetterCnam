@@ -1,33 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../contexte';
-import { chargerDetails } from '../store';
+import { chargerDetails, useRessource } from '../store';
 import { listeSemestres } from '../domain/semestres';
 import { libellePrerequis, prerequisCites, prerequisManquants } from '../domain/arbre';
-import { estStatutValide, type DetailsUE } from '../types';
+import { estStatutValide, type UE } from '../types';
 import Icone from './Icone';
 import { LigneUE, PuceEcts, PuceOrigine, SelecteurStatut } from './communs';
 import FormulaireUEPerso from './FormulaireUEPerso';
+
+/** Pourquoi cette UE n'a pas de fiche complète au catalogue. */
+const origine = (u: UE): string => {
+  if (u.retiree) {
+    const vue = u.vueLe ? ` (présente au moins jusqu'au ${new Date(u.vueLe).toLocaleDateString('fr-FR')})` : '';
+    return `Cette UE ne figure plus au catalogue du Cnam${vue}. Vous pouvez toujours la suivre.`;
+  }
+  if (u.perso) return `UE personnelle : ajoutée par vous${u.incomplet ? ', en complément de la fiche Cnam' : ''}.`;
+  return u.incomplet ? 'Le Cnam ne publie pas de fiche détaillée pour cette UE.' : "Cette UE n'est plus connue du catalogue.";
+};
+
+const Texte: React.FC<{ titre: string; children?: string }> = ({ titre, children }) =>
+  children ? (
+    <section>
+      <h3>{titre}</h3>
+      <p className="texte-long">{children}</p>
+    </section>
+  ) : null;
 
 const FicheUE: React.FC<{ code: string }> = ({ code }) => {
   const { ue, etat, ctx, catalogue, donnees, fermerFiche } = useApp();
   const u = ue(code);
   const entree = etat.progression[code];
   const statut = entree?.statut ?? 'not_selected';
-  const [details, setDetails] = useState<DetailsUE | null>(null);
+  const tousDetails = useRessource(chargerDetails);
+  const details = tousDetails && (tousDetails[code] ?? {});
   const semestres = useMemo(() => listeSemestres(), []);
   const panneau = useRef<HTMLElement>(null);
   const [edition, setEdition] = useState(false);
 
   // Le focus va au panneau (et non au bouton Fermer, qui s'afficherait comme sélectionné).
   useEffect(() => panneau.current?.focus(), []);
-
-  useEffect(() => {
-    let actif = true;
-    chargerDetails().then(d => actif && setDetails(d[code] ?? {}));
-    return () => {
-      actif = false;
-    };
-  }, [code]);
 
   useEffect(() => {
     const touche = (e: KeyboardEvent) => e.key === 'Escape' && fermerFiche();
@@ -83,13 +94,7 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
         <div className="panneau__corps">
           {(u.perso || u.retiree || u.incomplet || !catalogue.ues[code]) && (
             <section className="message message--info">
-              {u.retiree
-                ? <>Cette UE ne figure plus au catalogue du Cnam{u.vueLe ? ` (présente au moins jusqu'au ${new Date(u.vueLe).toLocaleDateString('fr-FR')})` : ''}. Vous pouvez toujours la suivre.</>
-                : u.perso
-                  ? <>UE personnelle : ajoutée par vous{u.incomplet ? ', en complément de la fiche Cnam' : ''}.</>
-                  : u.incomplet
-                    ? <>Le Cnam ne publie pas de fiche détaillée pour cette UE.</>
-                    : <>Cette UE n'est plus connue du catalogue.</>}
+              {origine(u)}
               {!edition && (
                 <div className="actions">
                   <button type="button" className="bouton bouton--petit" onClick={() => setEdition(true)}>
@@ -173,18 +178,8 @@ const FicheUE: React.FC<{ code: string }> = ({ code }) => {
             <p className="discret">Chargement de la fiche…</p>
           ) : (
             <>
-              {details.prerequis && (
-                <section>
-                  <h3>Prérequis</h3>
-                  <p className="texte-long">{details.prerequis}</p>
-                </section>
-              )}
-              {details.objectifs && (
-                <section>
-                  <h3>Objectifs</h3>
-                  <p className="texte-long">{details.objectifs}</p>
-                </section>
-              )}
+              <Texte titre="Prérequis">{details.prerequis}</Texte>
+              <Texte titre="Objectifs">{details.objectifs}</Texte>
               {details.competences && details.competences.length > 0 && (
                 <section>
                   <h3>Compétences visées</h3>

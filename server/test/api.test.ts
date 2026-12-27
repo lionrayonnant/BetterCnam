@@ -168,12 +168,14 @@ describe('Statuts ajournée et dispensée', () => {
     db.exec(`CREATE TABLE progression (code TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '',
       statut TEXT NOT NULL CHECK (statut IN ('not_selected','to_do','in_progress','completed')),
       note REAL, commentaire TEXT, semestre TEXT, maj_le TEXT NOT NULL);
+      CREATE TABLE evenements (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, code TEXT,
+        donnees TEXT NOT NULL DEFAULT '{}', cree_le TEXT NOT NULL);
       INSERT INTO progression VALUES ('NFA031', 'Java', 'completed', 12, NULL, NULL, '2026-01-01');
       PRAGMA user_version = 1;`);
     migrer(db);
     const depot = new Depot(db);
     assert.equal(depot.entree('NFA031')?.note, 12);
-    assert.equal(depot.majEntree('NFA032', { statut: 'failed' }, false).statut, 'failed');
+    assert.equal(depot.majEntree('NFA032', { statut: 'failed' }).statut, 'failed');
     assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 2);
   });
 });

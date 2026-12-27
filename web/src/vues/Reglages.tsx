@@ -2,37 +2,20 @@ import { useMemo, useRef, useState } from 'react';
 import { lienVue, useApp } from '../contexte';
 import { api } from '../api';
 import { anneeEntree, titreAnnee } from '../domain/programme';
+import { creerRecherche, texteDiplome } from '../domain/recherche';
+import { EnTete } from '../components/communs';
 import Icone from '../components/Icone';
 import type { Profil } from '../types';
 
-const normaliser = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-
 const ChoixDiplomes: React.FC = () => {
-  const { catalogue, etat, evaluations, donnees } = useApp();
+  const { catalogue, etat, evaluations, donnees, choisirParcours } = useApp();
   const [recherche, setRecherche] = useState('');
   const vises = etat.profil.diplomes ?? [];
 
-  const resultats = useMemo(() => {
-    const mots = normaliser(recherche.trim()).split(/\s+/).filter(Boolean);
-    if (mots.length === 0) return [];
-    return Object.values(catalogue.diplomes)
-      .filter(d => !vises.includes(d.code))
-      .filter(d => {
-        const t = normaliser(`${d.code} ${d.intitule} ${d.nature}`);
-        return mots.every(m => t.includes(m));
-      })
-      .slice(0, 25);
-  }, [catalogue.diplomes, recherche, vises]);
+  const chercher = useMemo(() => creerRecherche(Object.values(catalogue.diplomes), texteDiplome), [catalogue.diplomes]);
+  const resultats = recherche.trim() ? chercher(recherche).filter(d => !vises.includes(d.code)).slice(0, 25) : [];
 
   const definir = (diplomes: string[]) => donnees.majProfil({ diplomes });
-  const choisirParcours = (diplome: string, cle: string, index: number | null) => {
-    const parcours = { ...(etat.profil.parcours ?? {}) };
-    const choix = { ...(parcours[diplome] ?? {}) };
-    if (index === null) delete choix[cle];
-    else choix[cle] = index;
-    parcours[diplome] = choix;
-    donnees.majProfil({ parcours });
-  };
 
   if (Object.keys(catalogue.diplomes).length === 0) {
     return <p className="discret">Le catalogue des diplômes n'est pas installé : lancez <code>npm run update-data</code> sur le serveur.</p>;
@@ -176,6 +159,19 @@ const Donnees: React.FC = () => {
   );
 };
 
+/** Choix unique entre quelques options, en boutons accolés. */
+function Segmente<T extends string>({ libelle, options, valeur, onChange }: {
+  libelle: string; options: [T, string][]; valeur: T; onChange: (valeur: T) => void;
+}) {
+  return (
+    <div className="segmente" role="group" aria-label={libelle}>
+      {options.map(([id, texte]) => (
+        <button key={id} type="button" aria-pressed={valeur === id} onClick={() => onChange(id)}>{texte}</button>
+      ))}
+    </div>
+  );
+}
+
 const THEMES: [NonNullable<Profil['theme']>, string][] = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
 
 const JEU: [NonNullable<Profil['gamification']>, string][] = [['discrete', 'Discrète'], ['complete', 'Complète']];
@@ -187,12 +183,7 @@ const Reglages: React.FC = () => {
   const jeu = etat.profil.gamification ?? 'discrete';
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>Réglages</h1>
-          <p>Objectifs, apparence et données.</p>
-        </div>
-      </div>
+      <EnTete titre="Réglages" sousTitre="Objectifs, apparence et données." />
       <div className="grille grille--2" style={{ alignItems: 'start' }}>
         <section className="carte">
           <div className="carte__titre"><span>Diplômes visés</span><a href={lienVue('diplomes')}>Comparer →</a></div>
@@ -201,21 +192,9 @@ const Reglages: React.FC = () => {
         <div className="grille">
           <section className="carte">
             <div className="carte__titre">Apparence</div>
-            <div className="segmente" role="group" aria-label="Thème">
-              {THEMES.map(([id, libelle]) => (
-                <button key={id} type="button" aria-pressed={theme === id} onClick={() => donnees.majProfil({ theme: id })}>
-                  {libelle}
-                </button>
-              ))}
-            </div>
-            <div className="etiquette" style={{ marginTop: '1rem' }} id="reglage-jeu">XP, niveaux et badges</div>
-            <div className="segmente" role="group" aria-labelledby="reglage-jeu">
-              {JEU.map(([id, libelle]) => (
-                <button key={id} type="button" aria-pressed={jeu === id} onClick={() => donnees.majProfil({ gamification: id })}>
-                  {libelle}
-                </button>
-              ))}
-            </div>
+            <Segmente libelle="Thème" options={THEMES} valeur={theme} onChange={v => donnees.majProfil({ theme: v })} />
+            <div className="etiquette" style={{ marginTop: '1rem' }}>XP, niveaux et badges</div>
+            <Segmente libelle="XP, niveaux et badges" options={JEU} valeur={jeu} onChange={v => donnees.majProfil({ gamification: v })} />
             <p className="discret" style={{ marginTop: '0.5rem' }}>
               {jeu === 'discrete'
                 ? 'Ni niveau, ni badge, ni notification : seule la progression vers le diplôme est affichée.'

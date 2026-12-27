@@ -22,9 +22,6 @@ describe('calculerStatistiquesNotes', () => {
     const s = calculerStatistiquesNotes([ue(15, 'in_progress'), ue(undefined), ue(12)]);
     expect(s.nombreNotes).toBe(1);
   });
-  it('place 20 dans la tranche 15-20', () => {
-    expect(calculerStatistiquesNotes([ue(20)]).repartition).toEqual({ '15-20': 1 });
-  });
 });
 
 describe('moyennePonderee', () => {

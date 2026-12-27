@@ -1,4 +1,11 @@
-import { StatistiquesNotes, EntreeProgression } from '../types';
+import type { EntreeProgression } from '../types';
+
+const arrondi = (n: number) => Math.round(n * 100) / 100;
+export const somme = (valeurs: number[]): number => valeurs.reduce((a, b) => a + b, 0);
+
+/** UE validées avec une note (les dispenses n'en ont pas). */
+export const uesNotees = (ues: EntreeProgression[]) =>
+  ues.filter((ue): ue is EntreeProgression & { note: number } => ue.statut === 'completed' && typeof ue.note === 'number');
 
 export const mediane = (valeurs: number[]): number => {
   if (valeurs.length === 0) return 0;
@@ -7,43 +14,20 @@ export const mediane = (valeurs: number[]): number => {
   return tri.length % 2 === 0 ? (tri[milieu - 1] + tri[milieu]) / 2 : tri[milieu];
 };
 
-const arrondi = (n: number) => Math.round(n * 100) / 100;
-
-export const calculerStatistiquesNotes = (ues: EntreeProgression[]): StatistiquesNotes => {
-  const notes = ues
-    .filter(ue => ue.statut === 'completed' && typeof ue.note === 'number' && !Number.isNaN(ue.note))
-    .map(ue => ue.note as number);
-
-  if (notes.length === 0) {
-    return { moyenne: 0, mediane: 0, meilleureNote: 0, pireNote: 0, nombreNotes: 0, repartition: {} };
-  }
-
-  const repartition: Record<string, number> = {};
-  for (const note of notes) {
-    const bas = Math.min(Math.floor(note / 5) * 5, 15);
-    const tranche = `${bas}-${bas === 15 ? 20 : bas + 4}`;
-    repartition[tranche] = (repartition[tranche] || 0) + 1;
-  }
-
+export const calculerStatistiquesNotes = (ues: EntreeProgression[]) => {
+  const notes = uesNotees(ues).map(ue => ue.note);
+  if (notes.length === 0) return { moyenne: 0, mediane: 0, meilleureNote: 0, pireNote: 0, nombreNotes: 0 };
   return {
-    moyenne: arrondi(notes.reduce((s, n) => s + n, 0) / notes.length),
+    moyenne: arrondi(somme(notes) / notes.length),
     mediane: arrondi(mediane(notes)),
     meilleureNote: Math.max(...notes),
     pireNote: Math.min(...notes),
     nombreNotes: notes.length,
-    repartition,
   };
 };
 
 /** Moyenne des notes pondérée par les ECTS (3 ECTS supposés si inconnus). */
 export const moyennePonderee = (ues: EntreeProgression[], ects: (code: string) => number | null | undefined): number | null => {
-  let somme = 0;
-  let poids = 0;
-  for (const ue of ues) {
-    if (ue.statut !== 'completed' || typeof ue.note !== 'number') continue;
-    const p = ects(ue.code) || 3;
-    somme += ue.note * p;
-    poids += p;
-  }
-  return poids ? arrondi(somme / poids) : null;
+  const notees = uesNotees(ues).map(ue => ({ note: ue.note, poids: ects(ue.code) || 3 }));
+  return notees.length ? arrondi(somme(notees.map(n => n.note * n.poids)) / somme(notees.map(n => n.poids))) : null;
 };

@@ -1,4 +1,5 @@
 import { groupesAlternative } from './programme';
+import { somme } from './stats';
 import { estStatutValide, type AlternativeProgramme, type Diplome, type EntreeProgression, type GroupeProgramme, type Statut, type UE } from '../types';
 
 /** État d'une UE dans l'arbre de compétences. */
@@ -26,73 +27,61 @@ export const prerequisManquants = (ctx: Contexte, code: string): string[][] =>
 
 export const libellePrerequis = (g: string[]): string => g.join(' ou ');
 
-export function etatNoeud(ctx: Contexte, code: string): EtatNoeud {
-  switch (statut(ctx, code)) {
-    case 'completed':
-    case 'exempted':
-      return 'validee';
-    case 'failed':
-      return 'ajournee';
-    case 'in_progress':
-      return 'en_cours';
-    case 'to_do':
-      return 'planifiee';
-    default:
-      return prerequisManquants(ctx, code).length > 0 ? 'verrouillee' : 'disponible';
-  }
-}
+const ETATS: Partial<Record<Statut, EtatNoeud>> = {
+  completed: 'validee', exempted: 'validee', failed: 'ajournee', in_progress: 'en_cours', to_do: 'planifiee',
+};
+
+export const etatNoeud = (ctx: Contexte, code: string): EtatNoeud =>
+  ETATS[statut(ctx, code)] ?? (prerequisManquants(ctx, code).length > 0 ? 'verrouillee' : 'disponible');
 
 // --------------------------------------------------------------------------- évaluation d'un programme
 
-export interface EvaluationGroupe {
-  groupe: GroupeProgramme;
-  /** ECTS à valider dans ce groupe. */
+export interface Avancement {
+  /** ECTS à valider. */
   requis: number;
-  /** ECTS validés comptant pour ce groupe (plafonnés à `requis`). */
+  /** ECTS validés qui comptent (plafonnés à `requis`). */
   valides: number;
-  /** ECTS en cours comptant pour ce groupe (plafonnés au reste à valider). */
+  /** ECTS en cours qui comptent (plafonnés au reste à valider). */
   enCours: number;
   complet: boolean;
+}
+
+export interface EvaluationGroupe extends Avancement {
+  groupe: GroupeProgramme;
   /** Plus rien à y valider : groupe complet, choix parent satisfait, ou domaine qui ne peut plus compter. */
   clos: boolean;
   sousGroupes?: EvaluationGroupe[];
 }
 
-export interface EvaluationSegment {
+export interface EvaluationSegment extends Avancement {
   cle: string;
   alternatives: AlternativeProgramme[];
   /** Index de l'alternative retenue (choix de l'utilisateur ou la plus avancée). */
   choisie: number;
   choixExplicite: boolean;
   groupes: EvaluationGroupe[];
-  requis: number;
-  valides: number;
-  enCours: number;
-  complet: boolean;
 }
 
-export interface EvaluationAnnee {
+export interface EvaluationAnnee extends Avancement {
   nom: string;
   segments: EvaluationSegment[];
-  requis: number;
-  valides: number;
-  enCours: number;
-  complet: boolean;
 }
 
-export interface EvaluationDiplome {
+export interface EvaluationDiplome extends Avancement {
   diplome: Diplome;
   annees: EvaluationAnnee[];
-  requis: number;
-  valides: number;
-  enCours: number;
   pourcentage: number;
-  complet: boolean;
   /** UE du programme retenu (alternatives choisies), dans l'ordre du programme. */
   ues: string[];
 }
 
-const somme = (valeurs: number[]) => valeurs.reduce((a, b) => a + b, 0);
+/** Total de plusieurs parties, complet si elles le sont toutes. */
+const cumuler = (parties: Avancement[]): Avancement => ({
+  requis: somme(parties.map(p => p.requis)),
+  valides: somme(parties.map(p => p.valides)),
+  enCours: somme(parties.map(p => p.enCours)),
+  complet: parties.every(p => p.complet),
+});
 
 function ectsParStatut(ctx: Contexte, codes: string[]) {
   let valides = 0;
@@ -150,14 +139,14 @@ export function evaluerGroupe(ctx: Contexte, g: GroupeProgramme): EvaluationGrou
     return { groupe: g, requis, valides: v, enCours: e, complet, clos: complet };
   }
   // Choix : sans ECTS indiqués, on considère qu'une UE suffit.
-  const requis = g.ects ?? Math.min(...codes.map(c => ectsUE(ctx, c)).filter(n => n > 0), Infinity);
-  const r = Number.isFinite(requis) ? requis : 0;
-  const valides = Math.min(r, v);
-  return { groupe: g, requis: r, valides, enCours: Math.min(r - valides, e), complet: valides >= r, clos: valides >= r };
+  const connus = codes.map(c => ectsUE(ctx, c)).filter(n => n > 0);
+  const requis = g.ects ?? (connus.length ? Math.min(...connus) : 0);
+  const valides = Math.min(requis, v);
+  const complet = valides >= requis;
+  return { groupe: g, requis, valides, enCours: Math.min(requis - valides, e), complet, clos: complet };
 }
 
 const uesGroupe = (g: GroupeProgramme): string[] => [...(g.ues ?? []), ...(g.sousGroupes ?? []).flatMap(uesGroupe)];
-export const uesAlternative = (a: AlternativeProgramme, codeDiplome?: string): string[] => groupesAlternative(a, codeDiplome).flatMap(uesGroupe);
 
 /**
  * Évalue un diplôme. `choix` associe à chaque segment à alternatives (« annee/segment ») l'index
@@ -165,66 +154,45 @@ export const uesAlternative = (a: AlternativeProgramme, codeDiplome?: string): s
  * `entree` : index de la première année suivie ; les précédentes sont ignorées.
  */
 export function evaluerDiplome(ctx: Contexte, diplome: Diplome, choix: Record<string, number> = {}, entree = 0): EvaluationDiplome {
-  const ues: string[] = [];
-  const annees = diplome.annees.map((annee, ia) => ({ annee, ia })).slice(entree).map(({ annee, ia }): EvaluationAnnee => {
-    const segments = annee.segments.map((brut, is): EvaluationSegment => {
-      // Entrée directe : la variante prévue pour ce cas s'impose, sans choix à faire.
-      const directe = entree > 0 ? brut.alternatives.find(a => /admis directement/i.test(a.libelle)) : undefined;
-      const segment = directe ? { alternatives: [directe] } : brut;
-      const cle = `${ia}/${is}`;
-      const evaluations = segment.alternatives.map(a => groupesAlternative(a, diplome.code).map(g => evaluerGroupe(ctx, g)));
-      const explicite = !directe && choix[cle] !== undefined && choix[cle] < segment.alternatives.length;
-      let choisie = explicite ? choix[cle] : 0;
-      if (!explicite) {
-        const avancement = evaluations.map(gs => somme(gs.map(g => g.valides + g.enCours / 2)));
-        choisie = avancement.indexOf(Math.max(...avancement));
-      }
-      const groupes = evaluations[choisie] ?? [];
-      ues.push(...uesAlternative(segment.alternatives[choisie] ?? { libelle: '', groupes: [] }, diplome.code));
-      return {
-        cle,
-        alternatives: segment.alternatives,
-        choisie,
-        choixExplicite: explicite,
-        groupes,
-        requis: somme(groupes.map(g => g.requis)),
-        valides: somme(groupes.map(g => g.valides)),
-        enCours: somme(groupes.map(g => g.enCours)),
-        complet: groupes.every(g => g.complet),
-      };
+  const evaluerSegment = (brut: AlternativeProgramme[], cle: string): EvaluationSegment => {
+    // Entrée directe : la variante prévue pour ce cas s'impose, sans choix à faire.
+    const directe = entree > 0 ? brut.find(a => /admis directement/i.test(a.libelle)) : undefined;
+    const alternatives = directe ? [directe] : brut;
+    const evaluations = alternatives.map(a => groupesAlternative(a, diplome.code).map(g => evaluerGroupe(ctx, g)));
+    const choixExplicite = !directe && choix[cle] < alternatives.length;
+    const avancement = evaluations.map(gs => somme(gs.map(g => g.valides + g.enCours / 2)));
+    const choisie = choixExplicite ? choix[cle] : avancement.indexOf(Math.max(...avancement));
+    const groupes = evaluations[choisie] ?? [];
+    return { cle, alternatives, choisie, choixExplicite, groupes, ...cumuler(groupes) };
+  };
+  const annees = diplome.annees
+    .map(({ nom, segments: bruts }, ia) => ({ nom, bruts, ia }))
+    .slice(entree)
+    .map(({ nom, bruts, ia }): EvaluationAnnee => {
+      const segments = bruts.map((s, is) => evaluerSegment(s.alternatives, `${ia}/${is}`));
+      return { nom, segments, ...cumuler(segments) };
     });
-    return {
-      nom: annee.nom,
-      segments,
-      requis: somme(segments.map(s => s.requis)),
-      valides: somme(segments.map(s => s.valides)),
-      enCours: somme(segments.map(s => s.enCours)),
-      complet: segments.every(s => s.complet),
-    };
-  });
-  const requis = somme(annees.map(a => a.requis));
-  const valides = somme(annees.map(a => a.valides));
+  const total = cumuler(annees);
   return {
     diplome,
     annees,
-    requis,
-    valides,
-    enCours: somme(annees.map(a => a.enCours)),
-    pourcentage: requis > 0 ? Math.round((valides / requis) * 1000) / 10 : 0,
-    complet: annees.length > 0 && annees.every(a => a.complet),
-    ues: [...new Set(ues)],
+    ...total,
+    complet: annees.length > 0 && total.complet,
+    pourcentage: total.requis > 0 ? Math.round((total.valides / total.requis) * 1000) / 10 : 0,
+    ues: [...new Set(groupesRetenus(annees).flatMap(g => uesGroupe(g.groupe)))],
   };
 }
 
+const groupesRetenus = (annees: EvaluationAnnee[]): EvaluationGroupe[] => annees.flatMap(a => a.segments.flatMap(s => s.groupes));
+
 /** Groupes complets (feuilles et groupes composés) : sert aux bonus et aux badges. */
 export const groupesComplets = (ev: EvaluationDiplome): EvaluationGroupe[] =>
-  ev.annees.flatMap(a => a.segments.flatMap(s => s.groupes)).filter(g => g.complet && g.requis > 0);
+  groupesRetenus(ev.annees).filter(g => g.complet && g.requis > 0);
 
 /** Pour chaque UE, les UE obligatoires du programme, non validées, dont elle est un prérequis. */
 export function utilePour(ctx: Contexte, ev: EvaluationDiplome): Map<string, string[]> {
   const r = new Map<string, string[]>();
-  const groupes = ev.annees.flatMap(a => a.segments.flatMap(s => s.groupes));
-  for (const code of new Set(groupes.filter(g => g.groupe.type === 'obligatoire').flatMap(g => g.groupe.ues ?? []))) {
+  for (const code of new Set(groupesRetenus(ev.annees).filter(g => g.groupe.type === 'obligatoire').flatMap(g => g.groupe.ues ?? []))) {
     if (estValidee(ctx, code)) continue;
     for (const p of prerequisCites(ctx, code)) r.set(p, [...(r.get(p) ?? []), code]);
   }

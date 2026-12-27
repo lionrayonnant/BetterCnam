@@ -4,7 +4,7 @@ import {
   estValidee, etatNoeud, libellePrerequis, prerequisManquants, utilePour, type EvaluationDiplome, type EvaluationGroupe, type EvaluationSegment,
 } from '../domain/arbre';
 import { titreAnnee, titreGroupe } from '../domain/programme';
-import { BarreProgression, LigneUE, Repli } from '../components/communs';
+import { BarreProgression, EnTete, LigneUE, Repli } from '../components/communs';
 import AlertesCatalogue from '../components/AlertesCatalogue';
 
 /** En dessous, les options d'un choix sont montrées d'emblée. */
@@ -70,16 +70,16 @@ const Groupe: React.FC<{ g: EvaluationGroupe; utiles: Utiles }> = ({ g, utiles }
 };
 
 const Segment: React.FC<{ ev: EvaluationDiplome; s: EvaluationSegment; utiles: Utiles }> = ({ ev, s, utiles }) => {
-  const { etat, donnees } = useApp();
-  const choisir = (index: number) => {
-    const parcours = { ...(etat.profil.parcours ?? {}) };
-    parcours[ev.diplome.code] = { ...(parcours[ev.diplome.code] ?? {}), [s.cle]: index };
-    donnees.majProfil({ parcours });
-  };
+  const { choisirParcours } = useApp();
   return (
     <>
       {s.alternatives.length > 1 && (
-        <select className="champ" aria-label="Parcours suivi" value={s.choisie} onChange={e => choisir(Number(e.target.value))}>
+        <select
+          className="champ"
+          aria-label="Parcours suivi"
+          value={s.choisie}
+          onChange={e => choisirParcours(ev.diplome.code, s.cle, Number(e.target.value))}
+        >
           {s.alternatives.map((a, i) => <option key={i} value={i}>{a.libelle || `Option ${i + 1}`}</option>)}
         </select>
       )}
@@ -98,13 +98,9 @@ const Programme: React.FC<{ ev: EvaluationDiplome }> = ({ ev }) => {
     .filter(c => ev.ues.includes(c) || !evaluations.some(x => x.ues.includes(c)));
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>{parcours ?? enTete}</h1>
-          {parcours && <p>{enTete}</p>}
-        </div>
+      <EnTete titre={parcours ?? enTete} sousTitre={parcours && enTete}>
         <p className="total"><strong>{ev.valides}</strong> / {ev.requis} ECTS</p>
-      </div>
+      </EnTete>
       <BarreProgression valides={ev.valides} enCours={ev.enCours} total={ev.requis} libelle="Avancement du diplôme" />
 
       {enCours.length > 0 && (

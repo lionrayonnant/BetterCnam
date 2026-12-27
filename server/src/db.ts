@@ -19,6 +19,9 @@ export interface EntreeProgression {
   majLe: string;
 }
 
+/** Champs modifiables d'une UE ; une clé présente mais « undefined » efface le champ. */
+export type ChampsEntree = Partial<Omit<EntreeProgression, 'code' | 'majLe'>>;
+
 export interface Evenement {
   id: number;
   type: string;
@@ -133,36 +136,29 @@ export class Depot {
   }
 
   /** Met à jour une UE et journalise les changements de statut et de note. */
-  majEntree(code: string, champs: Partial<Omit<EntreeProgression, 'code' | 'majLe'>>, journaliser = true): EntreeProgression {
+  majEntree(code: string, champs: ChampsEntree): EntreeProgression {
     return this.transaction(() => {
       const avant = this.entree(code);
-      const apres: EntreeProgression = {
+      this.ecrireEntree({
+        ...avant,
+        ...champs,
         code,
         nom: champs.nom ?? avant?.nom ?? '',
         statut: champs.statut ?? avant?.statut ?? 'not_selected',
         majLe: this.maintenant(),
-      };
-      const note = 'note' in champs ? champs.note : avant?.note;
-      const commentaire = 'commentaire' in champs ? champs.commentaire : avant?.commentaire;
-      const semestre = 'semestre' in champs ? champs.semestre : avant?.semestre;
-      if (note !== undefined && note !== null) apres.note = note;
-      if (commentaire) apres.commentaire = commentaire;
-      if (semestre) apres.semestre = semestre;
-
-      this.db.prepare(`
-        INSERT INTO progression (code, nom, statut, note, commentaire, semestre, maj_le)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(code) DO UPDATE SET nom = excluded.nom, statut = excluded.statut, note = excluded.note,
-          commentaire = excluded.commentaire, semestre = excluded.semestre, maj_le = excluded.maj_le
-      `).run(code, apres.nom, apres.statut, apres.note ?? null, apres.commentaire ?? null, apres.semestre ?? null, apres.majLe);
-
-      if (journaliser) {
-        const statutAvant = avant?.statut ?? 'not_selected';
-        if (statutAvant !== apres.statut) this.journaliser('statut', code, { de: statutAvant, vers: apres.statut });
-        if (avant?.note !== apres.note && apres.note !== undefined) this.journaliser('note', code, { note: apres.note });
-      }
+      });
+      const apres = this.entree(code)!;
+      const statutAvant = avant?.statut ?? 'not_selected';
+      if (statutAvant !== apres.statut) this.journaliser('statut', code, { de: statutAvant, vers: apres.statut });
+      if (avant?.note !== apres.note && apres.note !== undefined) this.journaliser('note', code, { note: apres.note });
       return apres;
     });
+  }
+
+  private ecrireEntree(e: EntreeProgression): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO progression (code, nom, statut, note, commentaire, semestre, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(e.code, e.nom, e.statut, e.note ?? null, e.commentaire ?? null, e.semestre ?? null, e.majLe);
   }
 
   supprimerEntree(code: string): boolean {
@@ -242,12 +238,9 @@ export class Depot {
   importer(donnees: Import): { ues: number } {
     return this.transaction(() => {
       this.toutEffacer();
-      const insert = this.db.prepare(`
-        INSERT INTO progression (code, nom, statut, note, commentaire, semestre, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?)`);
       const date = donnees.dateExport ?? this.maintenant();
-      for (const e of Object.values(donnees.progression)) {
-        insert.run(e.code, e.nom ?? '', e.statut, e.note ?? null, e.commentaire ?? null, e.semestre ?? null, e.majLe ?? date);
-      }
+      const entrees = Object.values(donnees.progression);
+      for (const e of entrees) this.ecrireEntree({ ...e, nom: e.nom ?? '', majLe: e.majLe ?? date });
       if (donnees.version === '2') {
         for (const ev of donnees.evenements ?? []) this.journaliser(ev.type, ev.code, ev.donnees, ev.creeLe);
         for (const [id, le] of Object.entries(donnees.badges ?? {})) {
@@ -258,12 +251,12 @@ export class Depot {
         }
       } else {
         // L'ancien format n'a pas d'historique : on en reconstitue un minimal daté de l'export.
-        for (const e of Object.values(donnees.progression)) {
+        for (const e of entrees) {
           if (e.statut !== 'not_selected') this.journaliser('statut', e.code, { de: 'not_selected', vers: e.statut, importe: true }, date);
         }
       }
-      this.journaliser('import', null, { version: donnees.version ?? '1', ues: Object.keys(donnees.progression).length });
-      return { ues: Object.keys(donnees.progression).length };
+      this.journaliser('import', null, { version: donnees.version ?? '1', ues: entrees.length });
+      return { ues: entrees.length };
     });
   }
 }

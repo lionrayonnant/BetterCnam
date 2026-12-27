@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../contexte';
-import { chargerOffres } from '../store';
+import { chargerOffres, useRessource } from '../store';
 import {
   alertesPlan, affectationsActuelles, chargeParSemestre, ECTS_MAX_DEFAUT, planifier, resumeOuverture, semestrePlanifie,
-  semestreSuivant, sequenceSemestres, uesRestantes, type ContextePlan, type ResultatPlanification,
+  uesRestantes, type ContextePlan, type ResultatPlanification,
 } from '../domain/planification';
-import { ordreSemestre, semestreDe } from '../domain/semestres';
-import { PuceEcts } from '../components/communs';
-import type { Offre, PreferencesPlanification } from '../types';
+import { ordreSemestre, semestreDe, sequenceSemestres } from '../domain/semestres';
+import { somme } from '../domain/stats';
+import { EnTete, PuceEcts } from '../components/communs';
+import type { PreferencesPlanification } from '../types';
 
 const A_PLANIFIER = '';
+/** Constante, pour ne pas invalider les calculs mémorisés à chaque rendu. */
+const SANS_PREFERENCES: PreferencesPlanification = {};
 
 const Preferences: React.FC<{ prefs: PreferencesPlanification; centres: string[] }> = ({ prefs, centres }) => {
   const { donnees } = useApp();
@@ -45,14 +48,10 @@ const Preferences: React.FC<{ prefs: PreferencesPlanification; centres: string[]
 
 const Planification: React.FC = () => {
   const { etat, ctx, evaluations, ue, donnees, ouvrirFiche } = useApp();
-  const [offres, setOffres] = useState<Record<string, Offre[]> | null>(null);
+  const offres = useRessource(chargerOffres);
   const [proposition, setProposition] = useState<ResultatPlanification | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
-  const prefs = etat.profil.planification ?? {};
-
-  useEffect(() => {
-    chargerOffres().then(setOffres);
-  }, []);
+  const prefs = etat.profil.planification ?? SANS_PREFERENCES;
 
   const cp = useMemo<ContextePlan>(() => ({ ...ctx, offres: offres ?? {}, prefs }), [ctx, offres, prefs]);
   const centres = useMemo(() => [...new Set(Object.values(offres ?? {}).flatMap(l => l.map(o => o.centre)))].sort(), [offres]);
@@ -80,28 +79,29 @@ const Planification: React.FC = () => {
     .filter(e => e.statut === 'to_do' && !semestrePlanifie(cp, e) && !proposition?.affectations[e.code])
     .map(e => e.code);
 
-  const plusTard = Object.values(affectations).reduce((max, s) => (ordreSemestre(s) > ordreSemestre(max) ? s : max), courant);
-  const premier = Object.values(affectations).reduce((min, s) => (ordreSemestre(s) < ordreSemestre(min) ? s : min), courant);
+  const chronologie = [courant, ...Object.values(affectations)].sort((a, b) => ordreSemestre(a) - ordreSemestre(b));
+  const [premier, dernier] = [chronologie[0], chronologie[chronologie.length - 1]];
   // Du plus ancien semestre planifié jusqu'au dernier, plus un semestre libre (4 colonnes au minimum).
-  const colonnes = sequenceSemestres(premier, Math.max(4, compter(premier, plusTard) + 2));
+  const colonnes = sequenceSemestres(premier, Math.max(4, Math.min(40, ordreSemestre(dernier) - ordreSemestre(premier)) + 2));
 
   const restantes = useMemo(() => [...new Set(evaluations.flatMap(ev => uesRestantes(cp, ev)))], [cp, evaluations]);
 
-  const deplacer = (code: string, semestre: string) => {
-    setProposition(null);
-    const entree = etat.progression[code];
-    if (semestre === A_PLANIFIER) donnees.majUE(ue(code), { semestre: '' });
-    else donnees.majUE(ue(code), { semestre, ...(entree && entree.statut !== 'not_selected' ? {} : { statut: 'to_do' as const }) });
+  /** Rattache une UE à un semestre ; une UE pas encore suivie passe « à faire ». */
+  const placer = (code: string, semestre: string) => {
+    const suivie = (etat.progression[code]?.statut ?? 'not_selected') !== 'not_selected';
+    donnees.majUE(ue(code), suivie || semestre === A_PLANIFIER ? { semestre } : { semestre, statut: 'to_do' });
   };
 
-  const proposer = () => setProposition(planifier(cp, restantes));
+  const deplacer = (code: string, semestre: string) => {
+    setProposition(null);
+    placer(code, semestre);
+  };
 
   const appliquer = () => {
     if (!proposition) return;
     for (const [code, semestre] of Object.entries(proposition.affectations)) {
       const entree = etat.progression[code];
-      if (entree?.semestre === semestre && entree.statut !== 'not_selected') continue;
-      donnees.majUE(ue(code), { semestre, ...(entree && entree.statut !== 'not_selected' ? {} : { statut: 'to_do' as const }) });
+      if (entree?.semestre !== semestre || entree.statut === 'not_selected') placer(code, semestre);
     }
     setProposition(null);
   };
@@ -158,21 +158,16 @@ const Planification: React.FC = () => {
 
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>Planning</h1>
-          {evaluations.length > 0 && (
-            <p>
-              {restantes.length === 0
-                ? 'Toutes les UE nécessaires sont validées ou en cours.'
-                : `Il reste ${restantes.length} UE, ${restantes.reduce((t, c) => t + (ue(c).ects ?? 0), 0)} ECTS.`}
-            </p>
-          )}
-        </div>
+      <EnTete
+        titre="Planning"
+        sousTitre={evaluations.length > 0 && (restantes.length === 0
+          ? 'Toutes les UE nécessaires sont validées ou en cours.'
+          : `Il reste ${restantes.length} UE, ${somme(restantes.map(c => ue(c).ects ?? 0))} ECTS.`)}
+      >
         {!proposition && restantes.length > 0 && (
-          <button className="bouton bouton--principal" onClick={proposer} disabled={!offres}>Proposer un planning</button>
+          <button className="bouton bouton--principal" onClick={() => setProposition(planifier(cp, restantes))} disabled={!offres}>Proposer un planning</button>
         )}
-      </div>
+      </EnTete>
 
       {proposition && (
         <section className="message message--info">
@@ -228,16 +223,5 @@ const Planification: React.FC = () => {
     </>
   );
 };
-
-/** Nombre de semestres entre deux semestres (bornes exclues de la fin). */
-function compter(debut: string, fin: string): number {
-  let n = 0;
-  let s = debut;
-  while (ordreSemestre(s) < ordreSemestre(fin) && n < 40) {
-    s = semestreSuivant(s);
-    n++;
-  }
-  return n;
-}
 
 export default Planification;

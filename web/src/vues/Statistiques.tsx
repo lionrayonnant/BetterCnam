@@ -1,15 +1,12 @@
 import { useApp } from '../contexte';
-import { calculerStatistiquesNotes, moyennePonderee } from '../domain/stats';
+import { calculerStatistiquesNotes, moyennePonderee, somme, uesNotees } from '../domain/stats';
 import { ordreSemestre } from '../domain/semestres';
+import { EnTete } from '../components/communs';
 import { estStatutValide } from '../types';
 
-const TRANCHES: [string, number, number, string][] = [
-  ['< 10', 0, 10, 'var(--rouge)'],
-  ['10–11', 10, 12, 'var(--texte-2)'],
-  ['12–13', 12, 14, 'var(--texte-2)'],
-  ['14–15', 14, 16, 'var(--texte-2)'],
-  ['16–17', 16, 18, 'var(--texte-2)'],
-  ['18–20', 18, 21, 'var(--texte-2)'],
+/** Libellé, note minimale (incluse) et maximale (exclue). */
+const TRANCHES: [string, number, number][] = [
+  ['< 10', 0, 10], ['10–11', 10, 12], ['12–13', 12, 14], ['14–15', 14, 16], ['16–17', 16, 18], ['18–20', 18, 21],
 ];
 
 const Histogramme: React.FC<{ donnees: { libelle: string; valeur: number; couleur?: string; detail?: string }[]; unite?: string }> = ({ donnees, unite = '' }) => {
@@ -32,7 +29,7 @@ const Statistiques: React.FC = () => {
   const entrees = Object.values(etat.progression);
   const stats = calculerStatistiquesNotes(entrees);
   const ponderee = moyennePonderee(entrees, c => ue(c).ects);
-  const notes = entrees.filter(e => e.statut === 'completed' && typeof e.note === 'number').map(e => e.note as number);
+  const notees = uesNotees(entrees);
 
   const parSemestre = new Map<string, { ects: number; notes: number[] }>();
   for (const e of entrees) {
@@ -46,19 +43,12 @@ const Statistiques: React.FC = () => {
   const semestres = [...parSemestre.entries()].sort(([a], [b]) =>
     a === 'Non daté' ? -1 : b === 'Non daté' ? 1 : ordreSemestre(a) - ordreSemestre(b));
 
-  const meilleures = entrees
-    .filter(e => e.statut === 'completed' && typeof e.note === 'number')
-    .sort((a, b) => (b.note as number) - (a.note as number))
-    .slice(0, 5);
+  const meilleures = [...notees].sort((a, b) => b.note - a.note).slice(0, 5);
+  const s = stats.nombreNotes > 1 ? 's' : '';
 
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>Statistiques</h1>
-          <p>{stats.nombreNotes} note{stats.nombreNotes > 1 ? 's' : ''} enregistrée{stats.nombreNotes > 1 ? 's' : ''}</p>
-        </div>
-      </div>
+      <EnTete titre="Statistiques" sousTitre={`${stats.nombreNotes} note${s} enregistrée${s}`} />
 
       {stats.nombreNotes === 0 ? (
         <div className="carte vide">
@@ -86,8 +76,10 @@ const Statistiques: React.FC = () => {
             <div className="carte">
               <div className="carte__titre">Répartition des notes</div>
               <Histogramme
-                donnees={TRANCHES.map(([libelle, min, max, couleur]) => ({
-                  libelle, couleur, valeur: notes.filter(n => n >= min && n < max).length,
+                donnees={TRANCHES.map(([libelle, min, max]) => ({
+                  libelle,
+                  couleur: max <= 10 ? 'var(--rouge)' : undefined,
+                  valeur: notees.filter(e => e.note >= min && e.note < max).length,
                 }))}
               />
             </div>
@@ -99,7 +91,7 @@ const Statistiques: React.FC = () => {
                   donnees={semestres.map(([s, v]) => ({
                     libelle: s.replace(/^\d{2}(\d{2})-(\d{2})/, '$1-$2'),
                     valeur: v.ects,
-                    detail: v.notes.length ? `${s} : moyenne ${(v.notes.reduce((a, b) => a + b, 0) / v.notes.length).toFixed(2)}/20` : s,
+                    detail: v.notes.length ? `${s} : moyenne ${(somme(v.notes) / v.notes.length).toFixed(2)}/20` : s,
                   }))}
                 />
               )}

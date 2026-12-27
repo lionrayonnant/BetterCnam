@@ -18,6 +18,10 @@
 - **Couleurs** : fond neutre, bleu pour l'action et « en cours », vert pour le validé, gris pour le reste.
 - **Parcours Cybersécurité (CYC9106A)** : blocs regroupés et nommés.
 
+### Performances
+- Catalogue inchangé : il n'est plus renvoyé à chaque visite (ETag, réponse 304), soit environ 270 Ko de moins. Il se charge aussi en parallèle de l'application.
+- L'interface n'est plus redessinée à chaque enregistrement ni à l'ouverture d'une fiche, et la recherche ne normalise les textes qu'une fois.
+
 ### Retiré
 - Indicateurs, activité récente et suggestions du tableau de bord, vue « Compétences », liens tracés entre UE, filtres par statut et département.
 

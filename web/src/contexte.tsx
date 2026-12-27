@@ -5,7 +5,7 @@ import { evaluerDiplome, type Contexte, type EvaluationDiplome } from './domain/
 import { anneeEntree } from './domain/programme';
 import { semestreDe } from './domain/semestres';
 import { fusionnerUEsPerso } from './domain/uesPerso';
-import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type DetailXP, type Niveau } from './domain/gamification';
+import { BADGES, badgesObtenus, calculerXP, niveauPourXP, serieSemaines, type ContexteBadges, type DetailXP, type Niveau } from './domain/gamification';
 
 // --------------------------------------------------------------------------- routage
 
@@ -31,16 +31,24 @@ export function useRoute() {
 
 export const lienVue = (vue: Vue) => `#/${vue}`;
 
+/** La fiche s'ouvre par-dessus la vue courante. */
+const ouvrirFiche = (code: string) => {
+  window.location.hash = `${lienVue(lireHash().vue)}?ue=${encodeURIComponent(code)}`;
+};
+const fermerFiche = () => {
+  window.location.hash = lienVue(lireHash().vue);
+};
+
 // --------------------------------------------------------------------------- contexte
 
-export interface Notification {
+interface Notification {
   id: number;
   icone: string;
   titre: string;
   texte: string;
 }
 
-export interface ValeurApp {
+interface ValeurApp {
   /** Catalogue Cnam enrichi des UE personnalisées. */
   catalogue: Catalogue;
   /** Catalogue Cnam seul (UE retirées comprises). */
@@ -55,11 +63,14 @@ export interface ValeurApp {
   ouvrirFiche: (code: string) => void;
   fermerFiche: () => void;
   majStatut: (code: string, statut: Statut) => void;
+  /** Retient une alternative du programme ; null : choix automatique. */
+  choisirParcours: (diplome: string, segment: string, index: number | null) => void;
   /** Faux en mode discret : XP, niveaux et badges masqués (ils restent calculés). */
   jeu: boolean;
   xp: DetailXP;
   niveau: Niveau;
   serie: { actuelle: number; record: number };
+  ctxBadges: ContexteBadges;
   notifications: Notification[];
   fermerNotification: (id: number) => void;
 }
@@ -95,25 +106,20 @@ export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, childr
   const ue = useCallback((code: string): UE =>
     catalogue.ues[code] ?? { code, nom: etat.progression[code]?.nom || code }, [catalogue.ues, etat.progression]);
 
-  const ouvrirFiche = useCallback((code: string) => {
-    const { vue } = lireHash();
-    window.location.hash = `/${vue}?ue=${encodeURIComponent(code)}`;
-  }, []);
-
-  const fermerFiche = useCallback(() => {
-    const { vue } = lireHash();
-    window.location.hash = `/${vue}`;
-  }, []);
-
-  const { majUE } = donnees;
   const majStatut = useCallback((code: string, statut: Statut) => {
     const entree = etat.progression[code];
     // Le semestre de validation est renseigné automatiquement s'il manque.
     const semestre = (statut === 'completed' || statut === 'failed') && !entree?.semestre ? { semestre: semestreDe(new Date()) } : {};
     // Une dispense n'a pas de note ; repasser une UE ajournée repart d'une page blanche côté note.
     const note = statut === 'exempted' || (entree?.statut === 'failed' && statut !== 'failed') ? { note: null } : {};
-    majUE(ue(code), { statut, ...semestre, ...note });
-  }, [etat.progression, majUE, ue]);
+    donnees.majUE(ue(code), { statut, ...semestre, ...note });
+  }, [etat.progression, donnees, ue]);
+
+  const choisirParcours = useCallback((diplome: string, segment: string, index: number | null) => {
+    const { [segment]: _, ...choix } = etat.profil.parcours?.[diplome] ?? {};
+    if (index !== null) choix[segment] = index;
+    donnees.majProfil({ parcours: { ...etat.profil.parcours, [diplome]: choix } });
+  }, [etat.profil.parcours, donnees]);
 
   // ------------------------------------------------------------------ gamification
   const xp = useMemo(() => calculerXP(etat.progression, catalogue.ues, evaluations), [etat.progression, catalogue.ues, evaluations]);
@@ -131,7 +137,7 @@ export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, childr
   }, [jeu]);
   const fermerNotification = useCallback((id: number) => setNotifications(l => l.filter(x => x.id !== id)), []);
 
-  const obtenus = useMemo(() => badgesObtenus({
+  const ctxBadges = useMemo<ContexteBadges>(() => ({
     progression: etat.progression,
     ues: catalogue.ues,
     evenements: etat.evenements,
@@ -141,25 +147,18 @@ export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, childr
 
   // Enregistre les badges nouvellement mérités ; le serveur indique lesquels sont vraiment nouveaux.
   const enVol = useRef(new Set<string>());
-  const { enregistrerBadges } = donnees;
   useEffect(() => {
-    const nouveaux = obtenus.filter(id => !etat.badges[id] && !enVol.current.has(id));
+    const nouveaux = badgesObtenus(ctxBadges).filter(id => !etat.badges[id] && !enVol.current.has(id));
     if (nouveaux.length === 0) return;
     nouveaux.forEach(id => enVol.current.add(id));
-    enregistrerBadges(nouveaux).then(ids => {
+    donnees.enregistrerBadges(nouveaux).then(ids => {
       nouveaux.forEach(id => enVol.current.delete(id));
+      const badges = BADGES.filter(b => ids.includes(b.id));
       // Plusieurs badges d'un coup : une seule notification plutôt qu'une pile qui masque l'écran.
-      if (ids.length > 1) {
-        const noms = ids.map(id => BADGES.find(x => x.id === id)?.nom).filter(Boolean);
-        notifier({ icone: '🏅', titre: `${ids.length} badges débloqués`, texte: noms.join(' · ') });
-        return;
-      }
-      for (const id of ids) {
-        const b = BADGES.find(x => x.id === id);
-        if (b) notifier({ icone: b.icone, titre: `Badge débloqué : ${b.nom}`, texte: b.description });
-      }
+      if (badges.length > 1) notifier({ icone: '🏅', titre: `${badges.length} badges débloqués`, texte: badges.map(b => b.nom).join(' · ') });
+      else for (const b of badges) notifier({ icone: b.icone, titre: `Badge débloqué : ${b.nom}`, texte: b.description });
     });
-  }, [obtenus, etat.badges, enregistrerBadges, notifier]);
+  }, [ctxBadges, etat.badges, donnees, notifier]);
 
   const niveauPrecedent = useRef(niveau.niveau);
   useEffect(() => {
@@ -171,10 +170,10 @@ export function FournisseurApp({ catalogue: catalogueCnam, donnees, etat, childr
 
   const valeur = useMemo<ValeurApp>(
     () => ({
-      catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu,
-      xp, niveau, serie, notifications, fermerNotification,
+      catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, choisirParcours, jeu,
+      xp, niveau, serie, ctxBadges, notifications, fermerNotification,
     }),
-    [catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, ouvrirFiche, fermerFiche, majStatut, jeu, xp, niveau, serie, notifications, fermerNotification],
+    [catalogue, catalogueCnam, donnees, etat, ctx, evaluations, ue, majStatut, choisirParcours, jeu, xp, niveau, serie, ctxBadges, notifications, fermerNotification],
   );
   return <ContexteApp.Provider value={valeur}>{children}</ContexteApp.Provider>;
 }

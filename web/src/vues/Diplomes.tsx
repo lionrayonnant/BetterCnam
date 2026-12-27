@@ -1,12 +1,12 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { lienVue, useApp } from '../contexte';
 import { comparerDiplomes } from '../domain/comparateur';
+import { creerRecherche, texteDiplome } from '../domain/recherche';
 import { estStatutValide } from '../types';
-import { BarreProgression } from '../components/communs';
+import { BarreProgression, ChampRecherche, EnTete } from '../components/communs';
 import Icone from '../components/Icone';
 
 const PAGE = 20;
-const normaliser = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /** Comparateur : ce que valent les UE déjà validées dans chaque diplôme du catalogue. */
 const Diplomes: React.FC = () => {
@@ -16,7 +16,7 @@ const Diplomes: React.FC = () => {
   const [tous, setTous] = useState(false);
   const [limite, setLimite] = useState(PAGE);
   const [ouvert, setOuvert] = useState<string | null>(null);
-  const requete = useDeferredValue(normaliser(recherche.trim()));
+  const requete = useDeferredValue(recherche);
   const vises = etat.profil.diplomes ?? [];
   const aucuneValidee = !Object.values(etat.progression).some(e => estStatutValide(e.statut));
 
@@ -30,41 +30,26 @@ const Diplomes: React.FC = () => {
     [ctx, catalogue.diplomes, etat.profil.parcours, etat.profil.entrees, tous],
   );
 
-  const resultats = useMemo(() => {
-    const mots = requete.split(/\s+/).filter(Boolean);
-    return comparaisons
-      .filter(c => !nature || c.evaluation.diplome.nature === nature)
-      .filter(c => {
-        const d = c.evaluation.diplome;
-        const t = normaliser(`${d.code} ${d.intitule} ${d.nature}`);
-        return mots.every(m => t.includes(m));
-      });
-  }, [comparaisons, nature, requete]);
+  const chercher = useMemo(() => creerRecherche(comparaisons, c => texteDiplome(c.evaluation.diplome)), [comparaisons]);
+  const resultats = useMemo(
+    () => chercher(requete).filter(c => !nature || c.evaluation.diplome.nature === nature),
+    [chercher, nature, requete],
+  );
 
   const viser = (code: string) => donnees.majProfil({ diplomes: [...vises, code] });
 
   return (
     <>
-      <div className="entete-vue">
-        <div>
-          <h1>Comparer les diplômes</h1>
-          <p>Ce que valent vos UE validées dans chaque diplôme du Cnam.</p>
-        </div>
-      </div>
+      <EnTete titre="Comparer les diplômes" sousTitre="Ce que valent vos UE validées dans chaque diplôme du Cnam." />
 
       <div className="carte">
         <div className="filtres">
-          <label className="champ-recherche">
-            <span className="visually-hidden">Rechercher un diplôme</span>
-            <Icone nom="recherche" taille={16} />
-            <input
-              className="champ"
-              type="search"
-              value={recherche}
-              placeholder="Intitulé ou code (ex. licence, DEUST, LG025)"
-              onChange={e => { setRecherche(e.target.value); setLimite(PAGE); }}
-            />
-          </label>
+          <ChampRecherche
+            libelle="Rechercher un diplôme"
+            placeholder="Intitulé ou code (ex. licence, DEUST, LG025)"
+            valeur={recherche}
+            onChange={v => { setRecherche(v); setLimite(PAGE); }}
+          />
           <select className="champ" value={nature} onChange={e => { setNature(e.target.value); setLimite(PAGE); }} aria-label="Type de diplôme">
             <option value="">Tous les types</option>
             {natures.map(n => <option key={n} value={n}>{n}</option>)}

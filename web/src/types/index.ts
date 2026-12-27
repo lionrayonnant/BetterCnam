@@ -128,12 +128,3 @@ export interface Etat {
   badges: Record<string, string>;
   evenements: Evenement[];
 }
-
-export interface StatistiquesNotes {
-  moyenne: number;
-  mediane: number;
-  meilleureNote: number;
-  pireNote: number;
-  nombreNotes: number;
-  repartition: Record<string, number>;
-}

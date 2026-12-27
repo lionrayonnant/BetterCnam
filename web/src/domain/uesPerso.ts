@@ -1,12 +1,12 @@
 import type { UE, UEPerso } from '../types';
 
 /** Même règle que le serveur pour les codes de la progression. */
-export const CODE_UE_RE = /^[A-Z0-9]{3,12}$/;
+const CODE_UE_RE = /^[A-Z0-9]{3,12}$/;
 
 export const normaliserCode = (code: string): string => code.toUpperCase().replace(/\s+/g, '');
 
 /** Une UE personnalisée peut compléter une UE retirée ou incomplète, mais pas remplacer une UE du catalogue. */
-export const remplacable = (ue: UE | undefined): boolean => !ue || !!ue.retiree || !!ue.incomplet || !!ue.perso;
+const remplacable = (ue: UE | undefined): boolean => !ue || !!ue.retiree || !!ue.incomplet || !!ue.perso;
 
 /** Catalogue enrichi des UE personnalisées (les champs saisis priment). */
 export function fusionnerUEsPerso(ues: Record<string, UE>, perso: Record<string, UEPerso> | undefined): Record<string, UE> {

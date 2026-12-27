@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ChampsUE, ErreurApi } from './api';
+import { useEffect, useState } from 'react';
+import { api, ErreurApi, type ChampsUE } from './api';
 import type { ChangementCatalogue } from './domain/changements';
 import type { DetailsUE, Diplome, EntreeProgression, Etat, Evenement, Offre, Profil, UE } from './types';
 
@@ -11,22 +11,10 @@ export interface Catalogue {
   genereLe?: string;
 }
 
-const lireJson = async <T,>(chemin: string): Promise<T | null> => {
-  const r = await fetch(chemin);
+const lireJson = async <T,>(fichier: string): Promise<T | null> => {
+  const r = await fetch(`data/${fichier}`);
   if (!r.ok || !r.headers.get('content-type')?.includes('json')) return null;
   return (await r.json()) as T;
-};
-
-/** Accepte le format enrichi ({ues: {...}}) et l'ancien format (code → intitulé). */
-export const normaliserUEs = (brut: unknown): Record<string, UE> => {
-  if (!brut || typeof brut !== 'object') return {};
-  const b = brut as { ues?: Record<string, UE> };
-  if (b.ues && typeof b.ues === 'object') return b.ues;
-  return Object.fromEntries(
-    Object.entries(brut as Record<string, unknown>)
-      .filter(([, v]) => typeof v === 'string')
-      .map(([code, nom]) => [code, { code, nom: nom as string }]),
-  );
 };
 
 export function useCatalogue() {
@@ -34,14 +22,13 @@ export function useCatalogue() {
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([lireJson<unknown>('data/ues.json'), lireJson<{ generatedAt?: string; diplomes: Record<string, Diplome> }>('data/diplomes.json')])
+    Promise.all([
+      lireJson<{ generatedAt?: string; ues?: Record<string, UE> }>('ues.json'),
+      lireJson<{ diplomes?: Record<string, Diplome> }>('diplomes.json'),
+    ])
       .then(([ues, diplomes]) => {
-        if (!ues) throw new Error('Catalogue des UE introuvable');
-        setCatalogue({
-          ues: normaliserUEs(ues),
-          diplomes: diplomes?.diplomes ?? {},
-          genereLe: (ues as { generatedAt?: string }).generatedAt,
-        });
+        if (!ues?.ues) throw new Error('Catalogue des UE introuvable');
+        setCatalogue({ ues: ues.ues, diplomes: diplomes?.diplomes ?? {}, genereLe: ues.generatedAt });
       })
       .catch(e => setErreur(e instanceof Error ? e.message : String(e)));
   }, []);
@@ -49,33 +36,38 @@ export function useCatalogue() {
   return { catalogue, erreur };
 }
 
-let detailsCache: Promise<Record<string, DetailsUE>> | null = null;
-
-/** Textes détaillés des UE (prérequis, objectifs, compétences), chargés au premier besoin. */
-export const chargerDetails = (): Promise<Record<string, DetailsUE>> => {
-  detailsCache ??= lireJson<{ ues: Record<string, DetailsUE> }>('data/ues-details.json').then(d => d?.ues ?? {});
-  return detailsCache;
+/** Fichier du catalogue chargé au premier besoin, puis gardé en mémoire (un échec est retenté à la demande suivante). */
+const ressource = <T,>(fichier: string, cle: string, vide: T): (() => Promise<T>) => {
+  let cache: Promise<T> | null = null;
+  return () => (cache ??= lireJson<Record<string, T>>(fichier)
+    .then(d => d?.[cle] ?? vide)
+    .catch(e => {
+      cache = null;
+      throw e;
+    }));
 };
 
-let offresCache: Promise<Record<string, Offre[]>> | null = null;
-
+/** Textes détaillés des UE (prérequis, objectifs, compétences). */
+export const chargerDetails = ressource<Record<string, DetailsUE>>('ues-details.json', 'ues', {});
 /** Ouvertures des UE par centre et semestre, pour le planificateur. */
-export const chargerOffres = (): Promise<Record<string, Offre[]>> => {
-  offresCache ??= lireJson<{ offres: Record<string, Offre[]> }>('data/offres.json').then(d => d?.offres ?? {});
-  return offresCache;
-};
-
-let changementsCache: Promise<ChangementCatalogue[]> | null = null;
-
+export const chargerOffres = ressource<Record<string, Offre[]>>('offres.json', 'offres', {});
 /** Historique des changements du catalogue (absent avant la première mise à jour). */
-export const chargerChangements = (): Promise<ChangementCatalogue[]> => {
-  changementsCache ??= lireJson<{ historique?: ChangementCatalogue[] }>('data/changements.json')
-    .then(d => d?.historique ?? [])
-    .catch(() => []);
-  return changementsCache;
-};
+export const chargerChangements = ressource<ChangementCatalogue[]>('changements.json', 'historique', []);
 
-// --------------------------------------------------------------------------- données utilisateur
+/** Contenu d'une ressource ; null tant qu'elle n'est pas chargée. */
+export function useRessource<T>(charger: () => Promise<T>): T | null {
+  const [contenu, setContenu] = useState<T | null>(null);
+  useEffect(() => {
+    let actif = true;
+    charger().then(c => actif && setContenu(c), () => { /* reste à null */ });
+    return () => {
+      actif = false;
+    };
+  }, [charger]);
+  return contenu;
+}
+
+// --------------------------------------------------------------------------- ancienne version
 
 const ANCIENNE_CLE = 'cnam_progression';
 
@@ -100,128 +92,137 @@ export const archiverAnciennesDonnees = (): void => {
   }
 };
 
+// --------------------------------------------------------------------------- données utilisateur
+
 const DELAI_TEXTE = 600;
 
-export function useDonnees() {
-  const [etat, setEtat] = useState<Etat | null>(null);
-  const [erreur, setErreur] = useState<ErreurApi | null>(null);
-  const [enregistrement, setEnregistrement] = useState(0);
-  const minuteurs = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const enAttente = useRef(new Map<string, ChampsUE>());
+/** État après modification d'une UE, tel que le serveur le calculera (événements compris). */
+export function appliquerChamps(etat: Etat, { code, nom }: Pick<UE, 'code' | 'nom'>, champs: ChampsUE): Etat {
+  const avant = etat.progression[code] as EntreeProgression | undefined;
+  const apres = { code, statut: 'not_selected', ...avant, nom: avant?.nom || nom, ...champs } as EntreeProgression;
+  for (const cle of ['note', 'commentaire', 'semestre'] as const) {
+    if (apres[cle] === null || apres[cle] === undefined || apres[cle] === '') delete apres[cle];
+  }
+  const evenements = [...etat.evenements];
+  const journaliser = (type: Evenement['type'], donnees: Evenement['donnees']) =>
+    evenements.push({ id: -evenements.length, type, code, donnees, creeLe: new Date().toISOString() });
+  const de = avant?.statut ?? 'not_selected';
+  if (apres.statut !== de) journaliser('statut', { de, vers: apres.statut });
+  if (apres.note !== undefined && apres.note !== avant?.note) journaliser('note', { note: apres.note });
+  return { ...etat, progression: { ...etat.progression, [code]: apres }, evenements };
+}
 
-  const charger = useCallback(async () => {
+/** Actions sur les données : créées une seule fois, leur identité ne change jamais. */
+function creerActions(
+  setEtat: React.Dispatch<React.SetStateAction<Etat | null>>,
+  setErreur: (e: ErreurApi | null) => void,
+  setEnvois: React.Dispatch<React.SetStateAction<number>>,
+) {
+  const enAttente = new Map<string, ChampsUE>();
+  const minuteurs = new Map<string, ReturnType<typeof setTimeout>>();
+  const modifier = (f: (etat: Etat) => Etat) => setEtat(e => e && f(e));
+  const signaler = (e: unknown) => setErreur(e instanceof ErreurApi ? e : new ErreurApi(0, String(e)));
+
+  const charger = async () => {
     try {
       setEtat(await api.etat());
       setErreur(null);
     } catch (e) {
-      setErreur(e instanceof ErreurApi ? e : new ErreurApi(0, String(e)));
+      signaler(e);
     }
-  }, []);
+  };
 
-  useEffect(() => {
+  /** Signale l'échec d'un enregistrement et resynchronise l'état local avec le serveur. */
+  const annuler = (e: unknown) => {
+    signaler(e);
     charger();
-  }, [charger]);
+  };
 
-  const signalerErreur = useCallback((e: unknown) => {
-    setErreur(e instanceof ErreurApi ? e : new ErreurApi(0, String(e)));
-    charger(); // resynchronise l'état local avec le serveur
-  }, [charger]);
-
-  const envoyer = useCallback(async (code: string) => {
-    const champs = enAttente.current.get(code);
-    enAttente.current.delete(code);
-    minuteurs.current.delete(code);
+  const envoyer = async (code: string) => {
+    const champs = enAttente.get(code);
+    enAttente.delete(code);
+    minuteurs.delete(code);
     if (!champs) return;
-    setEnregistrement(n => n + 1);
+    setEnvois(n => n + 1);
     try {
-      const entree = await api.majUE(code, champs);
-      setEtat(e => (e ? { ...e, progression: { ...e.progression, [code]: { ...e.progression[code], majLe: entree.majLe } } } : e));
+      const { majLe } = await api.majUE(code, champs);
+      modifier(e => ({ ...e, progression: { ...e.progression, [code]: { ...e.progression[code], majLe } } }));
     } catch (e) {
-      signalerErreur(e);
+      annuler(e);
     } finally {
-      setEnregistrement(n => n - 1);
+      setEnvois(n => n - 1);
     }
-  }, [signalerErreur]);
+  };
 
-  /**
-   * Met à jour une UE de façon optimiste. Les champs texte sont envoyés après une courte pause
-   * de saisie ; les changements de statut et de note partent immédiatement.
-   */
-  const majUE = useCallback((ue: Pick<UE, 'code' | 'nom'>, champs: ChampsUE) => {
-    const { code } = ue;
-    setEtat(e => {
-      if (!e) return e;
-      const avant = e.progression[code];
-      const apres: EntreeProgression = avant ? { ...avant, nom: avant.nom || ue.nom } : { code, nom: ue.nom, statut: 'not_selected' };
-      for (const [cle, valeur] of Object.entries(champs)) {
-        if (valeur === null || valeur === undefined || valeur === '') delete (apres as unknown as Record<string, unknown>)[cle];
-        else (apres as unknown as Record<string, unknown>)[cle] = valeur;
+  return {
+    charger,
+
+    /**
+     * Met à jour une UE de façon optimiste. Les champs texte sont envoyés après une courte pause
+     * de saisie ; les changements de statut et de note partent immédiatement.
+     */
+    majUE(ue: Pick<UE, 'code' | 'nom'>, champs: ChampsUE) {
+      const { code, nom } = ue;
+      modifier(e => appliquerChamps(e, ue, champs));
+      enAttente.set(code, { nom, ...enAttente.get(code), ...champs });
+      clearTimeout(minuteurs.get(code));
+      const texteSeul = Object.keys(champs).every(c => c === 'commentaire' || c === 'semestre');
+      if (texteSeul) minuteurs.set(code, setTimeout(() => envoyer(code), DELAI_TEXTE));
+      else envoyer(code);
+    },
+
+    /** Envoie sans attendre les saisies en cours. */
+    vider: () => [...enAttente.keys()].forEach(envoyer),
+
+    async majProfil(valeurs: Partial<Profil>) {
+      modifier(e => ({ ...e, profil: { ...e.profil, ...valeurs } }));
+      try {
+        const profil = await api.majProfil(valeurs);
+        modifier(e => ({ ...e, profil }));
+      } catch (e) {
+        annuler(e);
       }
-      const evenements: Evenement[] = [...e.evenements];
-      const maintenant = new Date().toISOString();
-      if (champs.statut && champs.statut !== (avant?.statut ?? 'not_selected')) {
-        evenements.push({ id: -Date.now(), type: 'statut', code, donnees: { de: avant?.statut ?? 'not_selected', vers: champs.statut }, creeLe: maintenant });
+    },
+
+    /** Enregistre des badges ; retourne ceux que le serveur ne connaissait pas. */
+    async enregistrerBadges(ids: string[]): Promise<string[]> {
+      try {
+        const { nouveaux, badges } = await api.ajouterBadges(ids);
+        modifier(e => ({ ...e, badges }));
+        return nouveaux;
+      } catch (e) {
+        annuler(e);
+        return [];
       }
-      if (typeof champs.note === 'number' && champs.note !== avant?.note) {
-        evenements.push({ id: -Date.now() - 1, type: 'note', code, donnees: { note: champs.note }, creeLe: maintenant });
-      }
-      return { ...e, progression: { ...e.progression, [code]: apres }, evenements };
-    });
+    },
 
-    const cumul = { ...enAttente.current.get(code), ...champs };
-    if (!avantNom(cumul)) cumul.nom = ue.nom;
-    enAttente.current.set(code, cumul);
-    clearTimeout(minuteurs.current.get(code));
-    const texteSeul = Object.keys(champs).every(c => c === 'commentaire' || c === 'semestre');
-    if (texteSeul) minuteurs.current.set(code, setTimeout(() => envoyer(code), DELAI_TEXTE));
-    else envoyer(code);
-  }, [envoyer]);
+    async importer(donnees: unknown) {
+      const r = await api.importer(donnees);
+      await charger();
+      return r;
+    },
 
-  const majProfil = useCallback(async (valeurs: Partial<Profil>) => {
-    setEtat(e => (e ? { ...e, profil: { ...e.profil, ...valeurs } } : e));
-    try {
-      const profil = await api.majProfil(valeurs);
-      setEtat(e => (e ? { ...e, profil } : e));
-    } catch (e) {
-      signalerErreur(e);
-    }
-  }, [signalerErreur]);
-
-  const enregistrerBadges = useCallback(async (ids: string[]): Promise<string[]> => {
-    if (ids.length === 0) return [];
-    try {
-      const { nouveaux, badges } = await api.ajouterBadges(ids);
-      setEtat(e => (e ? { ...e, badges } : e));
-      return nouveaux;
-    } catch (e) {
-      signalerErreur(e);
-      return [];
-    }
-  }, [signalerErreur]);
-
-  const importer = useCallback(async (donnees: unknown) => {
-    const r = await api.importer(donnees);
-    await charger();
-    return r;
-  }, [charger]);
-
-  const effacer = useCallback(async () => {
-    await api.effacer();
-    await charger();
-  }, [charger]);
-
-  // Envoie les saisies en attente si l'onglet est fermé.
-  useEffect(() => {
-    const vider = () => {
-      for (const code of [...enAttente.current.keys()]) envoyer(code);
-    };
-    window.addEventListener('pagehide', vider);
-    return () => window.removeEventListener('pagehide', vider);
-  }, [envoyer]);
-
-  return { etat, erreur, enregistrement: enregistrement > 0, charger, majUE, majProfil, enregistrerBadges, importer, effacer };
+    async effacer() {
+      await api.effacer();
+      await charger();
+    },
+  };
 }
 
-const avantNom = (c: ChampsUE) => typeof c.nom === 'string' && c.nom.length > 0;
+export type Donnees = ReturnType<typeof creerActions>;
 
-export type Donnees = ReturnType<typeof useDonnees>;
+export function useDonnees() {
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [erreur, setErreur] = useState<ErreurApi | null>(null);
+  const [envois, setEnvois] = useState(0);
+  const [donnees] = useState(() => creerActions(setEtat, setErreur, setEnvois));
+
+  useEffect(() => {
+    donnees.charger();
+    // Envoie les saisies en attente si l'onglet est fermé.
+    window.addEventListener('pagehide', donnees.vider);
+    return () => window.removeEventListener('pagehide', donnees.vider);
+  }, [donnees]);
+
+  return { etat, erreur, enregistrement: envois > 0, donnees };
+}

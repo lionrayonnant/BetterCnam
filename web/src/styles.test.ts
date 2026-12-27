@@ -25,11 +25,11 @@ describe('contrastes des thèmes', () => {
   });
 
   it.each(themes)('$nom : textes et couleurs d\'état ≥ 4,5:1 sur le fond', ({ v }) => {
-    for (const cle of ['texte', 'texte-2', 'texte-3', 'accent', 'encre', 'vert', 'bleu', 'ambre', 'rouge', 'violet']) {
+    for (const cle of ['texte', 'texte-2', 'texte-3', 'accent', 'encre', 'vert', 'bleu', 'ambre', 'rouge']) {
       expect(contraste(v[cle], v.fond), cle).toBeGreaterThanOrEqual(4.5);
     }
     // Couleurs d'état sur leur aplat (puces).
-    for (const c of ['vert', 'bleu', 'ambre', 'rouge', 'violet']) {
+    for (const c of ['vert', 'bleu', 'ambre', 'rouge']) {
       expect(contraste(v[c], v[`${c}-doux`]), c).toBeGreaterThanOrEqual(4.5);
     }
     expect(contraste(v['sur-accent'], v.accent)).toBeGreaterThanOrEqual(4.5);

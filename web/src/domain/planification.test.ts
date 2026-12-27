@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/licence-informatique.json';
 import { evaluerDiplome } from './arbre';
 import {
-  alertesPlan, chargeParSemestre, disponibilite, planifier, resumeOuverture, semestreSuivant, sequenceSemestres, uesRestantes,
+  alertesPlan, chargeParSemestre, disponibilite, planifier, resumeOuverture, uesRestantes,
   type ContextePlan,
 } from './planification';
+import { semestreSuivant, sequenceSemestres } from './semestres';
 import type { Diplome, EntreeProgression, Offre, Statut, UE } from '../types';
 
 const ues = fixture.ues as Record<string, UE>;

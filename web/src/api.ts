@@ -1,4 +1,4 @@
-import type { EntreeProgression, Etat, Evenement } from './types';
+import type { EntreeProgression, Etat, Profil } from './types';
 
 const CLE_JETON = 'bettercnam_jeton';
 
@@ -51,9 +51,7 @@ export type ChampsUE = Partial<Pick<EntreeProgression, 'nom' | 'statut' | 'comme
 export const api = {
   etat: () => appel<Etat>('/etat'),
   majUE: (code: string, champs: ChampsUE) => appel<EntreeProgression>(`/progression/${code}`, json('PUT', champs)),
-  supprimerUE: (code: string) => appel<void>(`/progression/${code}`, { method: 'DELETE' }),
-  evenements: () => appel<Evenement[]>('/evenements'),
-  majProfil: (valeurs: Record<string, unknown>) => appel<Record<string, unknown>>('/profil', json('PUT', valeurs)),
+  majProfil: (valeurs: Partial<Profil>) => appel<Profil>('/profil', json('PUT', valeurs)),
   ajouterBadges: (ids: string[]) =>
     appel<{ nouveaux: string[]; badges: Record<string, string> }>('/badges', json('POST', { ids })),
   exporter: () => appel<unknown>('/export'),

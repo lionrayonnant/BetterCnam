@@ -4,7 +4,7 @@ import { etatNoeud, type EtatNoeud } from '../domain/arbre';
 import { useApp } from '../contexte';
 import Icone from './Icone';
 
-export const LIBELLES_ETAT: Record<EtatNoeud, string> = {
+const LIBELLES_ETAT: Record<EtatNoeud, string> = {
   validee: 'Validée',
   en_cours: 'En cours',
   planifiee: 'À faire',
@@ -12,6 +12,27 @@ export const LIBELLES_ETAT: Record<EtatNoeud, string> = {
   disponible: 'Disponible',
   verrouillee: 'Prérequis manquants',
 };
+
+/** Titre d'une vue ; `children` se place à droite. */
+export const EnTete: React.FC<{ titre: string; sousTitre?: React.ReactNode; children?: React.ReactNode }> = ({ titre, sousTitre, children }) => (
+  <div className="entete-vue">
+    <div>
+      <h1>{titre}</h1>
+      {sousTitre && <p>{sousTitre}</p>}
+    </div>
+    {children}
+  </div>
+);
+
+export const ChampRecherche: React.FC<{
+  libelle: string; valeur: string; placeholder: string; onChange: (valeur: string) => void;
+}> = ({ libelle, valeur, placeholder, onChange }) => (
+  <label className="champ-recherche">
+    <span className="visually-hidden">{libelle}</span>
+    <Icone nom="recherche" taille={16} />
+    <input className="champ" type="search" value={valeur} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
+  </label>
+);
 
 export const BarreProgression: React.FC<{
   valides: number; enCours?: number; total: number; libelle?: string;
