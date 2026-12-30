@@ -7,13 +7,13 @@
 
 ### Corrigé
 - **Diplômes d'ingénieur en informatique** : « 4 UE dans au moins 3 domaines de compétences » est évalué comme un seul choix de 24 ECTS (auparavant un bloc impossible à remplir, plus 5 domaines tous obligatoires). « Trois UE à choisir » se remplit jusqu'à 18 ECTS. Chaque année compte bien 60 ECTS. La planification automatique suit la même règle.
-- Quand un choix est satisfait, les domaines et UE restants sont grisés « Non nécessaire » et ne sont plus proposés.
+- Quand un choix est satisfait, les UE restantes sont repliées derrière « Voir les N UE non nécessaires » et ne sont plus proposées.
 
 ### Modifié
 - **Trois onglets au lieu de cinq** : Parcours (remplace le tableau de bord et l'arbre), Mes UE, Planning. Les statistiques s'ouvrent depuis la moyenne dans Mes UE, le comparateur depuis les réglages.
 - **Parcours** : seule l'année en cours est dépliée, les blocs terminés tiennent sur une ligne, et un choix ne montre que les UE retenues (les autres options sont à un clic). Chaque UE indique ses prérequis manquants et les UE obligatoires qu'elle prépare.
 - **Mes UE** : uniquement les UE suivies. Le catalogue n'apparaît que dans les résultats de recherche, UE du diplôme d'abord.
-- **Planning** : contraintes repliées, une seule alerte par UE.
+- **Planning** : contraintes repliées, une seule alerte de prérequis par UE (en plus de « Non ouverte ce semestre » et « Semestre déjà passé »).
 - **Fiche UE** : thématiques, département et liste des autres diplômes retirés.
 - **Couleurs** : fond neutre, bleu pour l'action et « en cours », vert pour le validé, gris pour le reste.
 - **Parcours Cybersécurité (CYC9106A)** : blocs regroupés et nommés.
